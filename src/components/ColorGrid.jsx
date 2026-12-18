@@ -16,7 +16,7 @@ export default function ColorGrid({ value, onChange }) {
             aria-pressed={selected}
             onClick={() => onChange(color)}
             className="flex aspect-square items-center justify-center rounded-full transition active:scale-90"
-            style={{ background: color, boxShadow: selected ? `0 0 0 3px #fff, 0 0 0 5px ${color}` : undefined }}
+            style={{ background: color, boxShadow: selected ? `0 0 0 3px var(--app-surface), 0 0 0 5px ${color}` : undefined }}
           >
             {selected && <Check size={18} strokeWidth={3} color={readableText(color)} />}
           </button>
@@ -26,7 +26,7 @@ export default function ColorGrid({ value, onChange }) {
         className="relative flex aspect-square items-center justify-center overflow-hidden rounded-full transition active:scale-90"
         style={{
           background: 'conic-gradient(#ff3b30, #ffcc00, #34c759, #00c7be, #0a84ff, #af52de, #ff2d55, #ff3b30)',
-          boxShadow: custom ? `0 0 0 3px #fff, 0 0 0 5px ${value}` : undefined,
+          boxShadow: custom ? `0 0 0 3px var(--app-surface), 0 0 0 5px ${value}` : undefined,
         }}
         title="Color personalizado"
       >

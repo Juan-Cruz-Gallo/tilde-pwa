@@ -55,7 +55,7 @@ export default function Menu({ items, buttonClassName = '', label = 'Más opcion
             <div
               ref={panelRef}
               role="menu"
-              className={`absolute overflow-hidden rounded-2xl bg-white/95 text-ink shadow-[0_12px_40px_rgba(0,0,0,0.2)] backdrop-blur-xl ${
+              className={`absolute overflow-hidden rounded-2xl bg-elevated/95 text-ink shadow-[0_12px_40px_rgba(0,0,0,0.2)] backdrop-blur-xl ${
                 placement ? (closing ? 'anim-menu-out' : 'anim-menu') : 'invisible'
               }`}
               style={{
@@ -72,8 +72,8 @@ export default function Menu({ items, buttonClassName = '', label = 'Más opcion
                   type="button"
                   role="menuitem"
                   onClick={() => close(onSelect)}
-                  className={`flex min-h-[48px] w-full items-center justify-between px-4 text-left text-[16px] active:bg-black/5 ${
-                    i > 0 ? 'border-t border-black/[0.06]' : ''
+                  className={`flex min-h-[48px] w-full items-center justify-between px-4 text-left text-[16px] active:bg-fill ${
+                    i > 0 ? 'border-t border-line' : ''
                   } ${danger ? 'text-[#FF3B30]' : ''}`}
                 >
                   {itemLabel}

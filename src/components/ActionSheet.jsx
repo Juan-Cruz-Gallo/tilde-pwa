@@ -34,14 +34,14 @@ export default function ActionSheet({ title, message, actions, onClose }) {
                   action.onSelect();
                 }}
                 className={`h-[52px] w-full rounded-2xl text-[17px] font-semibold transition active:scale-[0.98] ${
-                  action.danger ? 'bg-[#FF3B30]/10 text-[#FF3B30]' : 'bg-black/[0.05] text-ink'
+                  action.danger ? 'bg-[#FF3B30]/10 text-[#FF3B30]' : 'bg-fill text-ink'
                 }`}
               >
                 {action.label}
               </button>
               ),
             )}
-            <button type="button" onClick={close} className="h-[52px] w-full rounded-2xl text-[17px] font-medium text-muted active:bg-black/5">
+            <button type="button" onClick={close} className="h-[52px] w-full rounded-2xl text-[17px] font-medium text-muted active:bg-fill">
               Cancelar
             </button>
           </div>

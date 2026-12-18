@@ -35,7 +35,7 @@ function DaySection({ title, subtitle, items, dropKey, emptyText, onAdd, showDat
             type="button"
             aria-label={`Añadir tarea en ${title}`}
             onClick={onAdd}
-            className="-my-2 flex h-11 w-11 items-center justify-center rounded-full text-muted active:bg-black/5"
+            className="-my-2 flex h-11 w-11 items-center justify-center rounded-full text-muted active:bg-fill"
           >
             <Plus size={20} strokeWidth={2.4} />
           </button>
@@ -50,7 +50,7 @@ function DaySection({ title, subtitle, items, dropKey, emptyText, onAdd, showDat
       ) : (
         <div
           className={`flex h-12 items-center justify-center rounded-2xl border-2 border-dashed text-[13.5px] font-medium transition-colors ${
-            isTarget ? 'border-[var(--accent)] text-ink/70' : 'border-black/[0.08] text-muted'
+            isTarget ? 'border-[var(--accent)] text-ink/70' : 'border-line text-muted'
           }`}
         >
           {isTarget ? 'Soltá acá' : emptyText}

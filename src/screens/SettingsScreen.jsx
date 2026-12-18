@@ -21,7 +21,7 @@ function Group({ title, children, footer }) {
   return (
     <section>
       {title && <h2 className="mb-2 px-4 text-[13px] font-semibold tracking-wide text-muted uppercase">{title}</h2>}
-      <div className="overflow-hidden rounded-2xl bg-white shadow-card">{children}</div>
+      <div className="overflow-hidden rounded-2xl bg-surface shadow-card">{children}</div>
       {footer && <p className="mt-2 px-4 text-[12.5px] leading-snug text-muted">{footer}</p>}
     </section>
   );
@@ -29,7 +29,7 @@ function Group({ title, children, footer }) {
 
 function Row({ label, children, border = true }) {
   return (
-    <div className={`flex min-h-[56px] items-center gap-3 px-4 py-2 ${border ? 'border-t border-black/[0.06] first:border-t-0' : ''}`}>
+    <div className={`flex min-h-[56px] items-center gap-3 px-4 py-2 ${border ? 'border-t border-line first:border-t-0' : ''}`}>
       <span className="min-w-0 flex-1 text-[16px]">{label}</span>
       {children}
     </div>
@@ -66,7 +66,7 @@ function ActionRow({ icon: Icon, label, onClick, color = 'var(--accent)' }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-[56px] w-full items-center gap-3 border-t border-black/[0.06] px-4 text-left first:border-t-0 active:bg-black/[0.04]"
+      className="flex min-h-[56px] w-full items-center gap-3 border-t border-line px-4 text-left first:border-t-0 active:bg-fill"
     >
       <Icon size={20} style={{ color }} />
       <span className="flex-1 text-[16px] font-semibold" style={{ color }}>
@@ -140,7 +140,7 @@ export default function SettingsScreen() {
         ? 'En iPhone primero tenés que instalar la app en la pantalla de inicio (iOS 16.4 o posterior).'
         : 'Este navegador no soporta notificaciones.';
   } else if (permission === 'denied') {
-    notificationText = 'Están bloqueadas. Activalas desde Ajustes, Notificaciones, Tilde.';
+    notificationText = 'Están bloqueadas. Activalas desde Ajustes, Notificaciones, Cykl.';
   } else if (permission === 'granted') {
     notificationText = 'Activadas.';
   }
@@ -157,6 +157,20 @@ export default function SettingsScreen() {
             </p>
           </div>
         )}
+
+        <Group title="Apariencia" footer="Sistema sigue el modo claro u oscuro del iPhone.">
+          <div className="p-3">
+            <Segmented
+              options={[
+                { value: 'light', label: 'Claro' },
+                { value: 'dark', label: 'Oscuro' },
+                { value: 'system', label: 'Sistema' },
+              ]}
+              value={settings.theme}
+              onChange={(theme) => updateSettings({ theme })}
+            />
+          </div>
+        </Group>
 
         <Group title="Lista">
           <Row label='Tareas "Cuando sea" arriba'>
@@ -176,7 +190,7 @@ export default function SettingsScreen() {
           </Row>
         </Group>
 
-        <Group title="Color de la app">
+        <Group title="Color de acento" footer="Botones, íconos y títulos. Para claro u oscuro usá Apariencia.">
           <div className="p-4">
             <ColorGrid value={settings.accent} onChange={(accent) => updateSettings({ accent })} />
           </div>
@@ -202,7 +216,7 @@ export default function SettingsScreen() {
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onImportFile} />
         </Group>
 
-        <p className="text-center text-[12.5px] text-muted">Tilde 1.0</p>
+        <p className="text-center text-[12.5px] text-muted">Cykl 1.1</p>
       </div>
     </div>
   );

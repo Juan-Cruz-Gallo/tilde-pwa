@@ -14,7 +14,7 @@ function QuickCard({ icon: Icon, label, count, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-[108px] flex-col justify-between rounded-2xl bg-white p-4 text-left shadow-card transition active:scale-[0.97]"
+      className="flex h-[108px] flex-col justify-between rounded-2xl bg-surface p-4 text-left shadow-card transition active:scale-[0.97]"
     >
       <div className="flex w-full items-start justify-between">
         <span className="flex h-10 w-10 items-center justify-center rounded-full" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
@@ -61,14 +61,14 @@ export default function HomeScreen() {
 
   return (
     <div className="pb-safe-fab min-h-dvh">
-      <header className="pt-safe sticky top-0 z-30 bg-[#F8F9FA]/85 backdrop-blur-xl">
+      <header className="pt-safe sticky top-0 z-30 bg-[var(--app-header)] backdrop-blur-xl">
         <div className="relative flex h-16 items-center px-5">
           <h1
             className="text-[34px] font-extrabold tracking-tight transition-[opacity,transform] duration-200"
             style={{ color: 'var(--accent)', opacity: searching ? 0 : 1, transform: searching ? 'scale(0.96)' : 'none' }}
             aria-hidden={searching}
           >
-            Tilde
+            Cykl
           </h1>
           {/* The magnifier is the collapsed search bar: it widens into the field in place. */}
           <div

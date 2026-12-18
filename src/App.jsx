@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useAppState } from './lib/store';
 import { getDirection, useRoute } from './lib/router';
-import { useAccent } from './hooks/useTheme';
+import { useAccent, useThemeMode } from './hooks/useTheme';
 import { useViewport } from './hooks/useViewport';
 import { useReminders } from './hooks/useReminders';
 import UIProvider from './components/UIProvider';
@@ -64,6 +64,7 @@ function Reminders() {
 export default function App() {
   const { settings } = useAppState();
   useAccent(settings.accent);
+  useThemeMode(settings.theme);
   useViewport();
 
   return (

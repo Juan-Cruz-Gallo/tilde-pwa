@@ -1,7 +1,7 @@
 import { memo, useRef, useState } from 'react';
 import { Bell, CalendarDays, Check, Copy, Repeat, StickyNote, Star, Trash2 } from 'lucide-react';
 import { useAppState } from '../lib/store';
-import { readableText, withAlpha } from '../lib/colors';
+import { readableText } from '../lib/colors';
 import { recurrenceLabel } from '../lib/recurrence';
 import { shortDate, todayKey } from '../lib/dates';
 import { useTaskGestures } from '../hooks/useTaskGestures';
@@ -20,9 +20,9 @@ function useCardColors(task, tinted) {
   const { categories } = useAppState();
   const category = task.categoryId ? categories.find((c) => c.id === task.categoryId) : null;
   if (tinted && category) {
-    return { background: category.color, color: readableText(category.color), category };
+    return { background: category.color, color: readableText(category.color), category, neutral: false };
   }
-  return { background: '#FFFFFF', color: '#1C1C1E', category };
+  return { background: 'var(--app-surface)', color: 'var(--app-text)', category, neutral: true };
 }
 
 export function Checkbox({ checked, color, fill, checkColor, onToggle, disabled, label }) {
@@ -42,7 +42,7 @@ export function Checkbox({ checked, color, fill, checkColor, onToggle, disabled,
     >
       <span
         className={`flex h-[26px] w-[26px] items-center justify-center rounded-full border-[2.5px] transition-colors duration-200 ${checked ? 'anim-pop' : ''}`}
-        style={{ borderColor: checked ? fill : withAlpha(color, 0.55), background: checked ? fill : 'transparent' }}
+        style={{ borderColor: checked ? fill : `color-mix(in srgb, ${color} 55%, transparent)`, background: checked ? fill : 'transparent' }}
       >
         {checked && <Check size={16} strokeWidth={3.4} color={checkColor} />}
       </span>
@@ -54,10 +54,10 @@ export function Checkbox({ checked, color, fill, checkColor, onToggle, disabled,
 export function TaskCardBody({ item, tinted = true, showDate = false, checked, onToggle, checkable = true, today = todayKey() }) {
   const { task } = item;
   const colors = useCardColors(task, tinted);
-  const isWhite = colors.background === '#FFFFFF';
+  const isWhite = colors.neutral;
   const done = checked ?? item.done;
   const fill = isWhite ? (colors.category?.color ?? 'var(--accent)') : colors.color;
-  const checkColor = isWhite ? '#FFFFFF' : colors.background;
+  const checkColor = isWhite ? (colors.category ? readableText(colors.category.color) : 'var(--accent-contrast)') : colors.background;
   const meta = [];
   if (showDate && !task.recurrence) meta.push({ icon: CalendarDays, text: shortDate(task.date, today) });
   if (task.recurrence) meta.push({ icon: Repeat, text: recurrenceLabel(task.recurrence) });

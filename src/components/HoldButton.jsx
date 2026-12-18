@@ -43,7 +43,7 @@ export default function HoldButton({ children, onConfirm, danger = true, classNa
       onKeyUp={cancel}
       onContextMenu={(e) => e.preventDefault()}
       className={`hold-button no-callout relative h-[52px] w-full touch-none overflow-hidden rounded-2xl text-[17px] font-semibold ${className}`}
-      style={{ background: danger ? 'rgba(255,59,48,0.1)' : 'rgba(0,0,0,0.05)', color: holding ? '#fff' : color, transition: 'color 300ms' }}
+      style={{ background: danger ? 'rgba(255,59,48,0.1)' : 'var(--app-fill)', color: holding ? '#fff' : color, transition: 'color 300ms' }}
     >
       <span aria-hidden className="hold-fill absolute inset-0" style={{ background: color }} />
       <span className="relative">{children}</span>

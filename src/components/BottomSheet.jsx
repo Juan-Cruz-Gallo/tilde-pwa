@@ -61,7 +61,7 @@ export default function BottomSheet({ onClose, children, label, z = 50 }) {
       <div className="pointer-events-none absolute inset-x-0 flex justify-center" style={{ bottom: 'var(--kb)' }}>
         <div
           ref={sheetRef}
-          className={`pointer-events-auto flex w-full max-w-xl flex-col rounded-t-[24px] bg-white shadow-[0_-8px_40px_rgba(0,0,0,0.18)] ${
+          className={`pointer-events-auto flex w-full max-w-xl flex-col rounded-t-[24px] bg-surface shadow-[0_-8px_40px_rgba(0,0,0,0.18)] ${
             closing ? 'anim-sheet-down' : 'anim-sheet-up'
           }`}
           style={{ maxHeight: 'calc(var(--vvh) - 24px)' }}
@@ -72,7 +72,7 @@ export default function BottomSheet({ onClose, children, label, z = 50 }) {
             onTouchMove={onTouchMove}
             onTouchEnd={onTouchEnd}
           >
-            <span className="h-[5px] w-10 rounded-full bg-black/15" />
+            <span className="h-[5px] w-10 rounded-full bg-ink/20" />
           </div>
           {typeof children === 'function' ? children(close) : children}
         </div>

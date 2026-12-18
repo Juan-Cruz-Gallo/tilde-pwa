@@ -3,19 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Tilde</title>
+    <title>Cykl</title>
     <meta name="description" content="Tus tareas, rutinas y categorías. Funciona sin conexión." />
 
     <!-- PWA / iOS Home Screen -->
     <link rel="manifest" href="./manifest.webmanifest" />
-    <meta name="theme-color" content="#F8F9FA" />
+    <meta name="theme-color" content="#F2F2F7" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Tilde" />
+    <meta name="apple-mobile-web-app-title" content="Cykl" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+
+    <!-- Apply the saved appearance before first paint (avoids a white flash in dark mode). -->
+    <script>
+      (function () {
+        var mode = 'system';
+        try {
+          mode = JSON.parse(localStorage.getItem('tilde:data:v1')).settings.theme || 'system';
+        } catch (e) {}
+        var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#000000' : '#F2F2F7');
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

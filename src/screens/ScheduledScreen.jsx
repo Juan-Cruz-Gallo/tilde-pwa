@@ -19,7 +19,7 @@ function MonthCalendar({ year, month, onMonthChange, selected, onSelect, today, 
     onMonthChange(d.getFullYear(), d.getMonth());
   };
   return (
-    <div className="rounded-2xl bg-white p-3 shadow-card">
+    <div className="rounded-2xl bg-surface p-3 shadow-card">
       <div className="mb-1 flex items-center justify-between">
         <IconButton label="Mes anterior" onClick={() => shift(-1)}>
           <ChevronLeft size={22} />

@@ -1,35 +1,74 @@
 @import "tailwindcss";
 
-@theme {
+@theme inline {
   --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-  --color-page: #f8f9fa;
-  --color-ink: #1c1c1e;
-  --color-muted: #8e8e93;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.06);
+  --color-page: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-elevated: var(--app-elevated);
+  --color-ink: var(--app-text);
+  --color-muted: var(--app-muted);
+  --color-fill: var(--app-fill);
+  --color-fill-2: var(--app-fill-2);
+  --color-line: var(--app-line);
+  --shadow-card: var(--app-shadow-card);
+}
+
+/* ---------- Theme tokens (iOS-like). data-theme is set on <html> before first paint. ---------- */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --app-bg: #f2f2f7;
+  --app-surface: #ffffff;
+  --app-elevated: #ffffff;
+  --app-text: #1c1c1e;
+  --app-muted: #8e8e93;
+  --app-fill: rgba(118, 118, 128, 0.12);
+  --app-fill-2: rgba(118, 118, 128, 0.08);
+  --app-line: rgba(60, 60, 67, 0.12);
+  --app-pill: #ffffff;
+  --app-toggle-off: #e5e5ea;
+  --app-toast: rgba(28, 28, 30, 0.95);
+  --app-header: rgba(242, 242, 247, 0.85);
+  --app-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --app-bg: #000000;
+  --app-surface: #1c1c1e;
+  --app-elevated: #2c2c2e;
+  --app-text: #ffffff;
+  --app-muted: #98989f;
+  --app-fill: rgba(118, 118, 128, 0.24);
+  --app-fill-2: rgba(118, 118, 128, 0.16);
+  --app-line: rgba(84, 84, 88, 0.6);
+  --app-pill: #636366;
+  --app-toggle-off: #39393d;
+  --app-toast: rgba(58, 58, 60, 0.96);
+  --app-header: rgba(0, 0, 0, 0.8);
+  --app-shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 
 :root {
   --accent: #52d017;
   --accent-contrast: #1c1c1e;
-  --page-bg: #f8f9fa;
   --vvh: 100dvh; /* visual viewport height, updated while the keyboard is open */
   --kb: 0px; /* on-screen keyboard height */
-  color-scheme: light;
 }
 
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   touch-action: manipulation;
-  background: var(--page-bg);
+  background: var(--page-bg, var(--app-bg));
   transition: background-color 250ms ease;
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--page-bg);
-  color: var(--color-ink);
+  background: var(--page-bg, var(--app-bg));
+  color: var(--app-text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
@@ -193,7 +232,7 @@ body.is-dragging * {
 }
 .search-shell[data-open='true'] {
   width: calc(100% - 24px);
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--app-fill);
 }
 .search-shell .search-input {
   opacity: 0;

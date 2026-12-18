@@ -7,7 +7,8 @@ import { addCategory, getState, updateCategory } from '../lib/store';
 import { PALETTE, readableText } from '../lib/colors';
 
 function suggestColor() {
-  const used = new Set(getState().categories.map((c) => c.color));
+  const { categories, settings } = getState();
+  const used = new Set([...categories.map((c) => c.color), settings.accent]); // never default to the accent color
   return PALETTE.find((c) => !used.has(c)) ?? PALETTE[0];
 }
 
@@ -51,7 +52,7 @@ export default function CategoryModal({ category, onSaved, onClose }) {
               onChange={(e) => setName(e.target.value)}
               placeholder="Nombre de la categoría"
               enterKeyHint="done"
-              className="h-14 w-full rounded-2xl bg-black/[0.05] px-4 text-[18px] font-semibold outline-none placeholder:font-normal placeholder:text-muted focus:ring-2 focus:ring-[var(--accent)]"
+              className="h-14 w-full rounded-2xl bg-fill px-4 text-[18px] font-semibold outline-none placeholder:font-normal placeholder:text-muted focus:ring-2 focus:ring-[var(--accent)]"
             />
 
             <div>
@@ -70,7 +71,7 @@ export default function CategoryModal({ category, onSaved, onClose }) {
             </div>
           </div>
 
-          <div className="sheet-pad border-t border-black/[0.05] px-5 pt-3">
+          <div className="sheet-pad border-t border-line px-5 pt-3">
             <button
               type="submit"
               disabled={!valid}

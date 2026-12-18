@@ -9,7 +9,7 @@ export default function Header({ title, onBack, right, background, color }) {
   const colored = Boolean(background);
   return (
     <header
-      className={`pt-safe sticky top-0 z-30 ${colored ? '' : 'bg-[#F8F9FA]/85 backdrop-blur-xl'}`}
+      className={`pt-safe sticky top-0 z-30 ${colored ? '' : 'bg-[var(--app-header)] backdrop-blur-xl'}`}
       style={colored ? { background, color } : undefined}
     >
       <div className="flex h-14 items-center gap-1 px-2">

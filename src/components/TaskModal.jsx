@@ -21,7 +21,7 @@ function Chip({ active, onClick, children, style, className = '', ...rest }) {
       onClick={onClick}
       aria-pressed={active}
       className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold whitespace-nowrap transition active:scale-95 ${
-        active ? '' : 'bg-black/[0.05] text-ink'
+        active ? '' : 'bg-fill text-ink'
       } ${className}`}
       style={active ? { background: 'var(--accent)', color: 'var(--accent-contrast)', ...style } : style}
       {...rest}
@@ -34,7 +34,7 @@ function Chip({ active, onClick, children, style, className = '', ...rest }) {
 /** Expandable "Recordar +" / "Rutina +" / "Notas +" row. */
 function OptionRow({ icon: Icon, label, summary, open, onToggle, children }) {
   return (
-    <div className="rounded-2xl bg-black/[0.035]">
+    <div className="rounded-2xl bg-fill-2">
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left">
         <Icon size={20} className="shrink-0" style={{ color: 'var(--accent)' }} />
         <span className="flex-1 text-[16px] font-semibold">
@@ -42,7 +42,7 @@ function OptionRow({ icon: Icon, label, summary, open, onToggle, children }) {
           {summary && <span className="ml-2 font-normal text-muted">{summary}</span>}
         </span>
         <span
-          className="flex h-7 w-7 items-center justify-center rounded-full bg-black/[0.06] transition-transform duration-200"
+          className="flex h-7 w-7 items-center justify-center rounded-full bg-fill transition-transform duration-200"
           style={{ transform: open ? 'rotate(45deg)' : 'none' }}
         >
           <Plus size={18} strokeWidth={2.6} />
@@ -138,14 +138,14 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
               placeholder="¿Qué tenés que hacer?"
               enterKeyHint="done"
               aria-label="Título de la tarea"
-              className="h-14 w-full rounded-2xl bg-black/[0.05] px-4 text-[18px] font-semibold outline-none placeholder:font-normal placeholder:text-muted focus:ring-2 focus:ring-[var(--accent)]"
+              className="h-14 w-full rounded-2xl bg-fill px-4 text-[18px] font-semibold outline-none placeholder:font-normal placeholder:text-muted focus:ring-2 focus:ring-[var(--accent)]"
             />
 
             {/* Date */}
             <section>
               <p className="mb-2 text-[13px] font-semibold tracking-wide text-muted uppercase">{recurrence ? 'Repetición' : 'Fecha'}</p>
               {recurrence ? (
-                <p className="flex items-center gap-2 rounded-2xl bg-black/[0.035] px-4 py-3 text-[15px]">
+                <p className="flex items-center gap-2 rounded-2xl bg-fill-2 px-4 py-3 text-[15px]">
                   <Repeat size={18} style={{ color: 'var(--accent)' }} />
                   Se repite: <strong>{recurrenceLabel(recurrence)}</strong>
                 </p>
@@ -159,7 +159,7 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
                   </Chip>
                   <label
                     className={`relative inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-full px-4 text-[15px] font-semibold whitespace-nowrap ${
-                      customDate ? '' : 'bg-black/[0.05]'
+                      customDate ? '' : 'bg-fill'
                     }`}
                     style={customDate ? { background: 'var(--accent)', color: 'var(--accent-contrast)' } : undefined}
                   >
@@ -199,7 +199,7 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
                       style={{
                         background: category.color,
                         color: readableText(category.color),
-                        boxShadow: active ? `0 0 0 2.5px #fff, 0 0 0 5px ${category.color}` : 'none',
+                        boxShadow: active ? `0 0 0 2.5px var(--app-surface), 0 0 0 5px ${category.color}` : 'none',
                         opacity: active || categoryId === null ? 1 : 0.55,
                       }}
                     >
@@ -212,7 +212,7 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
                   type="button"
                   aria-label="Nueva categoría"
                   onClick={() => openCategory({ onSaved: (created) => setCategoryId(created.id) })}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-black/20 text-muted active:scale-95"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-ink/20 text-muted active:scale-95"
                 >
                   <Plus size={20} />
                 </button>
@@ -233,7 +233,7 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
                   value={reminder ?? ''}
                   onChange={(e) => setReminder(e.target.value || null)}
                   aria-label="Hora del recordatorio"
-                  className="h-12 w-full rounded-xl bg-white px-4 text-[17px] font-semibold outline-none"
+                  className="h-12 w-full rounded-xl bg-elevated px-4 text-[17px] font-semibold outline-none"
                 />
                 <p className="mt-2 text-[12.5px] leading-snug text-muted">Te avisamos a esa hora mientras la app esté abierta.</p>
               </OptionRow>
@@ -262,7 +262,7 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
                           type="button"
                           aria-pressed={active}
                           onClick={() => toggleDay(day)}
-                          className={`h-10 w-10 rounded-full text-[15px] font-bold transition active:scale-90 ${active ? '' : 'bg-white text-ink'}`}
+                          className={`h-10 w-10 rounded-full text-[15px] font-bold transition active:scale-90 ${active ? '' : 'bg-elevated text-ink'}`}
                           style={active ? { background: 'var(--accent)', color: 'var(--accent-contrast)' } : undefined}
                         >
                           {letter}
@@ -290,13 +290,13 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
                   rows={4}
                   placeholder="Detalles, links, lo que necesites recordar…"
                   aria-label="Notas"
-                  className="w-full resize-none rounded-xl bg-white px-4 py-3 text-[16px] leading-snug outline-none placeholder:text-muted"
+                  className="w-full resize-none rounded-xl bg-elevated px-4 py-3 text-[16px] leading-snug outline-none placeholder:text-muted"
                 />
               </OptionRow>
             </section>
           </div>
 
-          <div className="sheet-pad border-t border-black/[0.05] px-5 pt-3">
+          <div className="sheet-pad border-t border-line px-5 pt-3">
             <button
               type="submit"
               disabled={!valid}

@@ -3,7 +3,7 @@ import { todayKey } from './dates';
 
 export function buildBackup(state) {
   return {
-    app: 'tilde',
+    app: 'cykl',
     version: SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     data: { categories: state.categories, tasks: state.tasks, settings: state.settings },
@@ -13,12 +13,12 @@ export function buildBackup(state) {
 /** Uses the share sheet on iOS (lets you "Guardar en Archivos"), falls back to a download. */
 export async function exportBackup(state) {
   const json = JSON.stringify(buildBackup(state), null, 2);
-  const fileName = `tilde-respaldo-${todayKey()}.json`;
+  const fileName = `cykl-respaldo-${todayKey()}.json`;
   const file = new File([json], fileName, { type: 'application/json' });
 
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'Respaldo de Tilde' });
+      await navigator.share({ files: [file], title: 'Respaldo de Cykl' });
       return 'shared';
     } catch (error) {
       if (error?.name === 'AbortError') return 'cancelled';
@@ -45,7 +45,7 @@ export async function readBackup(file) {
   }
   const payload = parsed?.data ?? parsed;
   if (!Array.isArray(payload?.tasks) || !Array.isArray(payload?.categories)) {
-    throw new Error('El archivo no parece un respaldo de Tilde.');
+    throw new Error('El archivo no parece un respaldo de Cykl.');
   }
   return sanitizeData(payload);
 }

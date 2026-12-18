@@ -12,7 +12,7 @@ function Toast({ toast, onDismiss }) {
     <div
       key={toast.id}
       role="status"
-      className="anim-toast fixed left-1/2 z-[95] flex w-[min(92vw,440px)] items-center gap-3 rounded-2xl bg-[#1C1C1E]/95 px-4 py-3 text-white shadow-[0_10px_30px_rgba(0,0,0,0.3)] backdrop-blur"
+      className="anim-toast fixed left-1/2 z-[95] flex w-[min(92vw,440px)] items-center gap-3 rounded-2xl bg-[var(--app-toast)] px-4 py-3 text-white shadow-[0_10px_30px_rgba(0,0,0,0.3)] backdrop-blur"
       style={{ bottom: 'calc(env(safe-area-inset-bottom) + 92px)', transform: 'translate3d(-50%,0,0)' }}
     >
       <span className="min-w-0 flex-1 text-[15px] leading-snug">{toast.message}</span>

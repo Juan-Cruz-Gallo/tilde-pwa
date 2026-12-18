@@ -9,7 +9,7 @@ export function IconButton({ children, label, className = '', style, onClick, ..
       title={label}
       onClick={onClick}
       style={style}
-      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-90 active:bg-black/10 ${className}`}
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-90 active:bg-fill ${className}`}
       {...rest}
     >
       {children}
@@ -45,7 +45,7 @@ export function Toggle({ checked, onChange, label }) {
       data-checked={checked}
       onClick={() => onChange(!checked)}
       className="toggle relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200"
-      style={{ background: checked ? 'var(--accent)' : '#E5E5EA' }}
+      style={{ background: checked ? 'var(--accent)' : 'var(--app-toggle-off)' }}
     >
       <span className="toggle-knob absolute top-[2px] left-[2px] h-[27px] rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.2)]" />
     </button>
@@ -59,10 +59,10 @@ export function Segmented({ options, value, onChange, variant = 'light', activeC
   const glass = variant === 'glass';
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   return (
-    <div className={`relative flex rounded-[12px] p-[3px] ${glass ? 'bg-white/20' : 'bg-black/[0.06]'}`} role="tablist">
+    <div className={`relative flex rounded-[12px] p-[3px] ${glass ? 'bg-white/20' : 'bg-fill'}`} role="tablist">
       <span
         aria-hidden
-        className="segmented-pill absolute top-[3px] bottom-[3px] left-[3px] rounded-[9px] bg-white shadow-[0_2px_6px_rgba(0,0,0,0.12)]"
+        className={`segmented-pill absolute top-[3px] bottom-[3px] left-[3px] rounded-[9px] ${glass ? 'bg-white' : 'bg-[var(--app-pill)]'} shadow-[0_2px_6px_rgba(0,0,0,0.12)]`}
         style={{ width: `calc((100% - 6px) / ${options.length})`, transform: `translateX(${index * 100}%)` }}
       />
       {options.map((option) => {
@@ -75,7 +75,7 @@ export function Segmented({ options, value, onChange, variant = 'light', activeC
             aria-selected={active}
             onClick={() => onChange(option.value)}
             className={`relative min-h-[36px] flex-1 rounded-[9px] px-2 text-[14px] font-semibold transition-colors duration-200 active:scale-[0.96] ${
-              active ? 'text-ink' : glass ? 'text-white/90' : 'text-ink/60'
+              active ? (glass ? 'text-[#1C1C1E]' : 'text-ink') : glass ? 'text-white/90' : 'text-ink/60'
             }`}
             style={active && activeColor ? { color: activeColor } : undefined}
           >
@@ -91,7 +91,7 @@ export function EmptyState({ icon: Icon, title, subtitle, color, children }) {
   return (
     <div className="flex flex-col items-center px-8 py-14 text-center" style={color ? { color } : undefined}>
       {Icon && (
-        <div className={`mb-4 flex h-16 w-16 items-center justify-center rounded-full ${color ? 'bg-white/20' : 'bg-black/[0.05] text-muted'}`}>
+        <div className={`mb-4 flex h-16 w-16 items-center justify-center rounded-full ${color ? 'bg-white/20' : 'bg-fill text-muted'}`}>
           <Icon size={30} strokeWidth={1.8} />
         </div>
       )}

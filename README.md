@@ -1,4 +1,4 @@
-# Tilde
+# Cykl
 
 Gestor de tareas, rutinas y categorías, 100 % offline, instalable en iPhone como PWA.
 

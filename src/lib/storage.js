@@ -1,11 +1,12 @@
 import { uid } from './ids';
-import { addDays, isValidKey, todayKey } from './dates';
+import { isValidKey } from './dates';
 import { DEFAULT_ACCENT, isHex } from './colors';
 import { isRecurrenceValid } from './recurrence';
 
 export const STORAGE_KEY = 'tilde:data:v1';
 export const SCHEMA_VERSION = 1;
 export const SWIPE_ACTIONS = ['complete', 'delete', 'star', 'duplicate'];
+export const THEMES = ['system', 'light', 'dark'];
 
 export const DEFAULT_SETTINGS = {
   anytimeOnTop: false,
@@ -13,6 +14,7 @@ export const DEFAULT_SETTINGS = {
   accent: DEFAULT_ACCENT,
   swipeRight: 'complete',
   swipeLeft: 'delete',
+  theme: 'system',
 };
 
 // ---------- Sanitizers (used on load and on backup import) ----------
@@ -62,6 +64,7 @@ export function sanitizeSettings(raw) {
     accent: isHex(s.accent) ? s.accent.toUpperCase() : DEFAULT_ACCENT,
     swipeRight: SWIPE_ACTIONS.includes(s.swipeRight) ? s.swipeRight : DEFAULT_SETTINGS.swipeRight,
     swipeLeft: SWIPE_ACTIONS.includes(s.swipeLeft) ? s.swipeLeft : DEFAULT_SETTINGS.swipeLeft,
+    theme: THEMES.includes(s.theme) ? s.theme : DEFAULT_SETTINGS.theme,
   };
 }
 
@@ -74,43 +77,10 @@ export function sanitizeData(raw) {
   return { categories, tasks, settings: sanitizeSettings(raw?.settings) };
 }
 
-// ---------- Seed data for the first launch ----------
+// ---------- First launch: start completely empty ----------
 
 export function seedData() {
-  const today = todayKey();
-  const now = Date.now();
-  const personal = { id: uid(), name: 'Personal', color: '#0A84FF', order: 0, createdAt: now };
-  const facultad = { id: uid(), name: 'Facultad', color: '#FF6B3D', order: 1, createdAt: now };
-  const rutina = { id: uid(), name: 'Rutina', color: '#AF52DE', order: 2, createdAt: now };
-  const base = { notes: '', reminder: null, recurrence: null, completed: false, completedAt: null, completedDates: [], starred: false };
-  return {
-    categories: [personal, facultad, rutina],
-    tasks: [
-      { ...base, id: uid(), title: 'Comprar yerba y frutas', categoryId: personal.id, date: today, createdAt: now },
-      {
-        ...base,
-        id: uid(),
-        title: 'Repasar para el parcial',
-        categoryId: facultad.id,
-        date: addDays(today, 1),
-        notes: 'Unidades 3 y 4. Hacer los ejercicios de la guía.',
-        reminder: '18:00',
-        starred: true,
-        createdAt: now + 1,
-      },
-      {
-        ...base,
-        id: uid(),
-        title: 'Salir a caminar 30 minutos',
-        categoryId: rutina.id,
-        date: null,
-        recurrence: { type: 'weekdays', days: [] },
-        createdAt: now + 2,
-      },
-      { ...base, id: uid(), title: 'Leer un libro nuevo', categoryId: personal.id, date: null, createdAt: now + 3 },
-    ],
-    settings: { ...DEFAULT_SETTINGS },
-  };
+  return { categories: [], tasks: [], settings: { ...DEFAULT_SETTINGS } };
 }
 
 // ---------- LocalStorage I/O ----------

@@ -1,5 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#52D017"/>
-  <rect x="96" y="96" width="320" height="320" rx="88" fill="#ffffff" opacity="0.18"/>
-  <path d="M158 262 l68 68 l130 -150" fill="none" stroke="#ffffff" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0A0A0C"/>
+    <defs>
+      <linearGradient id="g" x1="110" y1="0" x2="400" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#00B4D8"/>
+        <stop offset="0.45" stop-color="#38BDF8"/>
+        <stop offset="1" stop-color="#FFFFFF"/>
+      </linearGradient>
+      <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="14"/>
+      </filter>
+    </defs>
+    <path id="loop" d="M 292 318 C 252 396, 120 398, 120 306 C 120 222, 238 214, 278 296 C 304 350, 330 362, 392 168"
+      fill="none" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
+    <use href="#loop" stroke="#38BDF8" opacity="0.45" filter="url(#glow)"/>
+    <use href="#loop" stroke="url(#g)"/></svg>
