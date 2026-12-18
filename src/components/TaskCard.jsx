@@ -1,5 +1,6 @@
 import { memo, useRef, useState } from 'react';
-import { Bell, CalendarDays, Check, Copy, Repeat, StickyNote, Star, Trash2 } from 'lucide-react';
+import { Bell, CalendarDays, Check, Copy, Flag, Flame, ListChecks, Redo2, Repeat, StickyNote, Star, Trash2 } from 'lucide-react';
+import { routineStreak, subtaskProgress } from '../lib/routineStats';
 import { useAppState } from '../lib/store';
 import { readableText } from '../lib/colors';
 import { recurrenceLabel } from '../lib/recurrence';
@@ -12,8 +13,15 @@ import { useTaskActions } from '../hooks/useTaskActions';
 export const SWIPE_META = {
   complete: { label: 'Completar', color: '#34C759', icon: Check },
   delete: { label: 'Eliminar', color: '#FF3B30', icon: Trash2 },
+  postpone: { label: 'Posponer a mañana', color: '#5856D6', icon: Redo2 },
   star: { label: 'Destacar', color: '#FF9500', icon: Star },
   duplicate: { label: 'Duplicar', color: '#0A84FF', icon: Copy },
+};
+
+export const PRIORITY_META = {
+  high: { label: 'Alta', color: '#FF3B30' },
+  medium: { label: 'Media', color: '#FF9500' },
+  low: { label: 'Baja', color: '#0A84FF' },
 };
 
 function useCardColors(task, tinted) {
@@ -51,7 +59,7 @@ export function Checkbox({ checked, color, fill, checkColor, onToggle, disabled,
 }
 
 /** Pure presentational card (also used as the drag ghost). */
-export function TaskCardBody({ item, tinted = true, showDate = false, checked, onToggle, checkable = true, today = todayKey() }) {
+export function TaskCardBody({ item, tinted = true, showDate = false, checked, onToggle, checkable = true, onPostpone, today = todayKey() }) {
   const { task } = item;
   const colors = useCardColors(task, tinted);
   const isWhite = colors.neutral;
@@ -62,6 +70,12 @@ export function TaskCardBody({ item, tinted = true, showDate = false, checked, o
   if (showDate && !task.recurrence) meta.push({ icon: CalendarDays, text: shortDate(task.date, today) });
   if (task.recurrence) meta.push({ icon: Repeat, text: recurrenceLabel(task.recurrence) });
   if (task.reminder) meta.push({ icon: Bell, text: task.reminder });
+  const priority = PRIORITY_META[task.priority];
+  if (priority) meta.push({ icon: Flag, text: priority.label, color: isWhite ? priority.color : undefined, key: 'priority' });
+  const progress = subtaskProgress(task, item.date);
+  if (progress.total) meta.push({ icon: ListChecks, text: `${progress.done}/${progress.total}`, key: 'subtasks' });
+  const streak = task.recurrence && item.date === today ? routineStreak(task, today) : 0;
+  if (streak > 0) meta.push({ icon: Flame, text: String(streak), color: isWhite ? '#FF9500' : undefined, key: 'streak', label: `Racha de ${streak} ${streak === 1 ? 'día' : 'días'}` });
 
   return (
     <div
@@ -86,8 +100,8 @@ export function TaskCardBody({ item, tinted = true, showDate = false, checked, o
         <p className={`break-words text-[16px] leading-snug font-semibold ${done ? 'line-through opacity-60' : ''}`}>{task.title}</p>
         {meta.length > 0 && (
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] font-medium opacity-80">
-            {meta.map(({ icon: Icon, text }) => (
-              <span key={text} className="inline-flex items-center gap-1">
+            {meta.map(({ icon: Icon, text, color, key, label }) => (
+              <span key={key ?? text} className="inline-flex items-center gap-1" style={color ? { color } : undefined} aria-label={label}>
                 {Icon && <Icon size={13} strokeWidth={2.4} />}
                 {text}
               </span>
@@ -100,6 +114,21 @@ export function TaskCardBody({ item, tinted = true, showDate = false, checked, o
           {task.starred && <Star size={17} fill="currentColor" strokeWidth={0} aria-label="Destacada" />}
           {task.notes && <StickyNote size={17} strokeWidth={2.2} aria-label="Tiene notas" />}
         </div>
+      )}
+      {onPostpone && (
+        <button
+          type="button"
+          data-no-gesture
+          aria-label="Posponer a mañana"
+          title="Posponer a mañana"
+          onClick={(e) => {
+            e.stopPropagation();
+            onPostpone();
+          }}
+          className="-my-2 -mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full opacity-70 transition active:scale-90 active:opacity-100"
+        >
+          <Redo2 size={19} strokeWidth={2.4} />
+        </button>
       )}
     </div>
   );
@@ -128,7 +157,7 @@ function SwipeBackground({ side, action, done }) {
  * Interactive task card: tap opens the editor, checkbox completes, horizontal swipe runs the
  * actions configured in Opciones, long press drags (only inside a DragProvider, one-off tasks).
  */
-function TaskCard({ item, tinted = true, showDate = false, draggable = false, dimmed = false, checkable = true }) {
+function TaskCard({ item, tinted = true, showDate = false, draggable = false, dimmed = false, checkable = true, postponable = false }) {
   const { settings } = useAppState();
   const { openTask } = useUI();
   const actions = useTaskActions();
@@ -152,7 +181,10 @@ function TaskCard({ item, tinted = true, showDate = false, draggable = false, di
   const actionFor = (dir) => (dir === 'right' ? settings.swipeRight : settings.swipeLeft);
   const { side, suppressClick } = useTaskGestures(cardRef, {
     canDrag: draggable && Boolean(dragApi) && !item.task.recurrence,
-    removesOnSwipe: (dir) => actionFor(dir) === 'delete' || (actionFor(dir) === 'complete' && !item.done && !settings.showCompleted),
+    removesOnSwipe: (dir) =>
+      actionFor(dir) === 'delete' ||
+      (actionFor(dir) === 'postpone' && !item.task.recurrence) ||
+      (actionFor(dir) === 'complete' && !item.done && !settings.showCompleted),
     onSwipe: (dir) => {
       const action = actionFor(dir);
       if (action === 'complete') actions.toggle(item);
@@ -178,7 +210,11 @@ function TaskCard({ item, tinted = true, showDate = false, draggable = false, di
         }}
         onKeyDown={(e) => e.key === 'Enter' && openTask({ task: item.task })}
       >
-        <TaskCardBody item={item} tinted={tinted} showDate={showDate} checked={optimistic ?? item.done} onToggle={toggle} checkable={checkable} />
+        <TaskCardBody item={item} tinted={tinted} showDate={showDate} checked={optimistic ?? item.done}
+          onToggle={toggle}
+          checkable={checkable}
+          onPostpone={postponable && !item.task.recurrence && !item.done ? () => actions.postpone(item) : undefined}
+        />
       </div>
     </div>
   );

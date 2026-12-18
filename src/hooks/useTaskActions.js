@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useUI } from '../components/ui-context';
-import { deleteTask, duplicateTask, restoreTask, toggleComplete, toggleStar } from '../lib/store';
+import { deleteTask, duplicateTask, moveTask, postponeTask, restoreTask, toggleComplete, toggleStar } from '../lib/store';
+import { todayKey } from '../lib/dates';
 
 /** Task actions with feedback toasts and undo, shared by checkboxes, swipes and the editor. */
 export function useTaskActions() {
@@ -30,6 +31,14 @@ export function useTaskActions() {
       duplicate(item) {
         const copy = duplicateTask(item.task.id);
         showToast('Tarea duplicada', { actionLabel: 'Deshacer', onAction: () => copy && deleteTask(copy.id) });
+      },
+      postpone(item) {
+        if (item.task.recurrence) {
+          showToast('Las rutinas no se posponen: mañana vuelven solas');
+          return;
+        }
+        const previous = postponeTask(item.task.id, todayKey());
+        showToast('Pospuesta para mañana', { actionLabel: 'Deshacer', onAction: () => moveTask(item.task.id, previous) });
       },
       run(action, item) {
         if (action === 'complete') api.toggle(item);

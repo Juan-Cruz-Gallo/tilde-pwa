@@ -12,7 +12,7 @@ import TaskCard from '../components/TaskCard';
 import { DragProvider, useDragState } from '../components/DragContext';
 import { Fab } from '../components/primitives';
 
-function DaySection({ title, subtitle, items, dropKey, emptyText, onAdd, showDate, tone }) {
+function DaySection({ title, subtitle, items, dropKey, emptyText, onAdd, showDate, tone, postponable = false }) {
   const drag = useDragState();
   const isOver = Boolean(drag && dropKey && drag.over === dropKey);
   const isTarget = Boolean(drag && dropKey);
@@ -44,7 +44,7 @@ function DaySection({ title, subtitle, items, dropKey, emptyText, onAdd, showDat
       {items.length ? (
         <div className="space-y-2">
           {items.map((item) => (
-            <TaskCard key={item.key} item={item} draggable showDate={showDate} dimmed={drag?.item.key === item.key} />
+            <TaskCard key={item.key} item={item} draggable showDate={showDate} dimmed={drag?.item.key === item.key} postponable={postponable} />
           ))}
         </div>
       ) : (
@@ -106,7 +106,7 @@ export default function Next7Screen() {
         <div className="space-y-4 px-4 pt-1">
           {state.settings.anytimeOnTop && anytime}
           {agenda.overdue.length > 0 && (
-            <DaySection title="Atrasadas" subtitle="Arrastralas a un día" items={agenda.overdue} showDate tone="danger" />
+            <DaySection title="Atrasadas" subtitle="Arrastralas a un día" items={agenda.overdue} showDate tone="danger" postponable />
           )}
           {agenda.days.map((day) => (
             <DaySection
@@ -115,6 +115,7 @@ export default function Next7Screen() {
               title={day.label}
               subtitle={day.key === today || day.key === tomorrow ? longDate(day.key) : null}
               items={day.items}
+              postponable={day.key === today}
               emptyText={day.key === today ? 'Nada pendiente para hoy' : 'Día libre'}
               onAdd={() => openTask({ defaults: { date: day.key } })}
             />

@@ -159,7 +159,7 @@ export default function SettingsScreen() {
           </div>
         )}
 
-        <Group title="Apariencia" footer="Si la barra superior del iPhone no cambia de color, cerrá la app y volvé a abrirla.">
+        <Group title="Apariencia">
           <div className="p-3">
             <Segmented
               options={[

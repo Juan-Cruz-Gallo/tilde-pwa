@@ -113,3 +113,26 @@ export function groupByDate(items, getDate) {
 }
 
 export const tasksLabel = (n) => (n === 0 ? 'Sin tareas pendientes' : n === 1 ? '1 tarea' : `${n} tareas`);
+
+const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
+export const priorityRank = (task) => PRIORITY_RANK[task.priority] ?? 3;
+
+/**
+ * "Hoy / Enfoque": only what is still pending for today plus overdue one-off tasks.
+ * sort 'priority': Alta > Media > Baja > sin prioridad, then overdue first; 'manual': overdue first.
+ */
+export function buildFocus(state, today, sort = 'priority') {
+  const items = [];
+  for (const task of state.tasks) {
+    if (isRoutine(task)) {
+      if (occursOn(task.recurrence, today) && !task.completedDates.includes(today)) items.push(makeItem(task, today));
+    } else if (!task.completed && task.date && task.date <= today) {
+      items.push({ ...makeItem(task), overdue: task.date < today });
+    }
+  }
+  const base = sortItems(items);
+  const overdueFirst = (a, b) => Number(Boolean(b.overdue)) - Number(Boolean(a.overdue)) || (a.overdue && b.overdue ? a.date.localeCompare(b.date) : 0);
+  return sort === 'priority'
+    ? base.sort((a, b) => priorityRank(a.task) - priorityRank(b.task) || overdueFirst(a, b))
+    : base.sort(overdueFirst);
+}

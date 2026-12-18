@@ -1,9 +1,10 @@
 // Minimal global store on top of useSyncExternalStore. The whole state object is
 // replaced on every change, so components can memoize derived data on `state`.
 import { useSyncExternalStore } from 'react';
-import { loadData, saveData, sanitizeData } from './storage';
+import { loadData, saveData, sanitizeData, sanitizeSubtasks } from './storage';
 import { uid } from './ids';
-import { toKey } from './dates';
+import { addDays, toKey } from './dates';
+import { subtasksOn } from './routineStats';
 
 let state = loadData();
 const listeners = new Set();
@@ -64,6 +65,9 @@ export function addTask(input) {
     completedAt: null,
     completedDates: [],
     starred: Boolean(input.starred),
+    priority: input.priority ?? null,
+    subtasks: sanitizeSubtasks(input.subtasks),
+    subtasksDay: input.recurrence ? (input.subtasksDay ?? null) : null,
     createdAt: Date.now(),
   };
   setState((s) => ({ tasks: [...s.tasks, task] }));
@@ -74,6 +78,8 @@ export function updateTask(id, changes) {
   mapTasks((t) => {
     if (t.id !== id) return t;
     const next = { ...t, ...changes, title: (changes.title ?? t.title).trim() };
+    if ('subtasks' in changes) next.subtasks = sanitizeSubtasks(changes.subtasks);
+    if (!next.recurrence) next.subtasksDay = null;
     if (next.recurrence) {
       next.date = null;
       next.completed = false;
@@ -116,13 +122,44 @@ export function toggleStar(id) {
 export function duplicateTask(id) {
   const source = state.tasks.find((t) => t.id === id);
   if (!source) return null;
-  const copy = { ...source, id: uid(), completed: false, completedAt: null, completedDates: [], createdAt: Date.now() };
+  const copy = {
+    ...source,
+    id: uid(),
+    completed: false,
+    completedAt: null,
+    completedDates: [],
+    subtasks: (source.subtasks ?? []).map((s) => ({ ...s, id: uid(), done: false })),
+    subtasksDay: null,
+    createdAt: Date.now(),
+  };
   setState((s) => ({ tasks: [...s.tasks, copy] }));
   return copy;
 }
 
 export function moveTask(id, date) {
   patchTask(id, { date });
+}
+
+/**
+ * "Posponer a mañana": one day after the task's date, or tomorrow when it is overdue or undated
+ * (so an overdue task never stays overdue). Routines are not postponed. Returns the previous date.
+ */
+export function postponeTask(id, today) {
+  const task = state.tasks.find((t) => t.id === id);
+  if (!task || task.recurrence) return undefined;
+  const base = task.date && task.date >= today ? task.date : today;
+  patchTask(id, { date: addDays(base, 1) });
+  return task.date;
+}
+
+/** Checks or unchecks one subtask. For routines the checks belong to `date` (a new day starts clean). */
+export function toggleSubtask(taskId, subtaskId, date) {
+  mapTasks((t) => {
+    if (t.id !== taskId) return t;
+    const flip = (s) => (s.id === subtaskId ? { ...s, done: !s.done } : s);
+    if (!t.recurrence) return { ...t, subtasks: (t.subtasks ?? []).map(flip) };
+    return { ...t, subtasks: subtasksOn(t, date).map(flip), subtasksDay: date };
+  });
 }
 
 export function clearCompleted() {

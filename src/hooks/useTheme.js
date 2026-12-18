@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { readableText } from '../lib/colors';
 
-const themeBackground = () => getComputedStyle(document.documentElement).getPropertyValue('--app-bg').trim();
+export const THEME_COLORS = { light: '#F2F2F7', dark: '#000000' };
+const themeBackground = () => THEME_COLORS[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
 const setThemeColorMeta = (color) => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
 
 /** Applies the accent color app-wide through CSS variables. */
@@ -14,19 +15,17 @@ export function useAccent(accent) {
 }
 
 /**
- * Light / dark appearance. Sets data-theme on <html> (every color comes from CSS tokens) and keeps
- * the iOS chrome in sync: theme-color for the status bar background and the status bar style.
- * iOS reads apple-mobile-web-app-status-bar-style only at launch, so a change there fully applies
- * the next time the app is opened; the inline script in index.html sets it before that read.
+ * Light / dark appearance. Sets data-theme on <html> (every color comes from CSS tokens), paints
+ * html with the theme background (the inline pre-paint style is replaced) and updates theme-color:
+ * #000000 dark, #F2F2F7 light. The status bar style is fixed to black-translucent in index.html,
+ * so the page itself fills the area behind the iPhone status bar.
  */
 export function useThemeMode(requested) {
   const theme = requested === 'dark' ? 'dark' : 'light'; // defensive: anything else is light
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;
-    document
-      .querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
-      ?.setAttribute('content', theme === 'dark' ? 'black-translucent' : 'default');
+    root.style.backgroundColor = '';
     if (!root.style.getPropertyValue('--page-bg')) setThemeColorMeta(themeBackground());
   }, [theme]);
 }

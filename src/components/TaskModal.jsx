@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Bell, CalendarDays, Check, Plus, Repeat, StickyNote, Trash2, X } from 'lucide-react';
+import { Bell, CalendarDays, Check, Flame, ListChecks, Plus, Redo2, Repeat, StickyNote, Trash2, X } from 'lucide-react';
 import BottomSheet from './BottomSheet';
 import { IconButton } from './primitives';
 import { useUI } from './ui-context';
-import { addDays, shortDate } from '../lib/dates';
+import { addDays, shortDate, weekdayOf } from '../lib/dates';
 import { readableText } from '../lib/colors';
 import { RECURRENCE_OPTIONS, WEEK_ORDER, isRecurrenceValid, recurrenceLabel } from '../lib/recurrence';
-import { addTask, deleteTask, restoreTask, updateTask, useAppState } from '../lib/store';
+import { addTask, deleteTask, moveTask, postponeTask, restoreTask, toggleSubtask, updateTask, useAppState } from '../lib/store';
+import { lastSevenDays, routineStreak, subtasksOn } from '../lib/routineStats';
+import { uid } from '../lib/ids';
+import { PRIORITY_META } from './TaskCard';
 import { useToday } from '../hooks/useToday';
 
 function nextFullHour() {
@@ -53,6 +56,109 @@ function OptionRow({ icon: Icon, label, summary, open, onToggle, children }) {
   );
 }
 
+const DOT_LETTERS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+
+/** Streak + last 7 days for a routine being edited. Dots: filled done, ring missed, faint not due. */
+function RoutineStats({ task, today }) {
+  const streak = routineStreak(task, today);
+  const days = lastSevenDays(task, today);
+  return (
+    <section className="rounded-2xl bg-fill-2 px-4 py-3" aria-label="Constancia">
+      <div className="flex items-center gap-2">
+        <Flame size={18} style={{ color: streak ? '#FF9500' : 'var(--app-muted)' }} fill={streak ? '#FF9500' : 'none'} />
+        <p className="flex-1 text-[15px] font-semibold">
+          {streak ? `Racha de ${streak} ${streak === 1 ? 'día' : 'días'}` : 'Sin racha todavía'}
+        </p>
+        <span className="text-[12.5px] text-muted">Últimos 7 días</span>
+      </div>
+      <ol className="mt-3 flex justify-between">
+        {days.map(({ day, due, done }) => {
+          const weekday = weekdayOf(day);
+          const state = done ? 'hecho' : !due ? 'no tocaba' : day === today ? 'pendiente' : 'no cumplido';
+          return (
+            <li key={day} className="flex w-8 flex-col items-center gap-1" aria-label={`${shortDate(day, today)}: ${state}`}>
+              <span
+                className="h-3.5 w-3.5 rounded-full"
+                style={{
+                  background: done ? 'var(--accent)' : 'transparent',
+                  boxShadow: done ? 'none' : `inset 0 0 0 2px ${due ? 'var(--app-muted)' : 'var(--app-fill)'}`,
+                  opacity: !due && !done ? 0.6 : 1,
+                }}
+              />
+              <span className={`text-[11px] font-semibold ${day === today ? '' : 'text-muted'}`}>{DOT_LETTERS[weekday]}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+/** Checklist editor. Checks on an existing task are saved at once; text edits on "Guardar". */
+function SubtaskList({ items, onToggle, onRename, onRemove, onAdd }) {
+  const [draft, setDraft] = useState('');
+  const add = () => {
+    if (!draft.trim()) return;
+    onAdd(draft.trim());
+    setDraft('');
+  };
+  return (
+    <div className="space-y-1.5">
+      {items.map((sub) => (
+        <div key={sub.id} className="flex items-center gap-2 rounded-xl bg-elevated pr-1 pl-2">
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={sub.done}
+            aria-label={sub.done ? `Desmarcar ${sub.title}` : `Marcar ${sub.title}`}
+            onClick={() => onToggle(sub.id)}
+            className="flex h-11 w-9 shrink-0 items-center justify-center"
+          >
+            <span
+              className={`flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 transition-colors ${sub.done ? 'anim-pop' : ''}`}
+              style={{ borderColor: sub.done ? 'var(--accent)' : 'var(--app-muted)', background: sub.done ? 'var(--accent)' : 'transparent' }}
+            >
+              {sub.done && <Check size={14} strokeWidth={3.4} color="var(--accent-contrast)" />}
+            </span>
+          </button>
+          <input
+            value={sub.title}
+            maxLength={200}
+            onChange={(e) => onRename(sub.id, e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+            aria-label="Subtarea"
+            className={`h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none ${sub.done ? 'text-muted line-through' : ''}`}
+          />
+          <button type="button" aria-label={`Quitar ${sub.title}`} onClick={() => onRemove(sub.id)} className="flex h-11 w-9 shrink-0 items-center justify-center text-muted">
+            <X size={18} />
+          </button>
+        </div>
+      ))}
+      <div className="flex items-center gap-2 rounded-xl bg-elevated pr-1 pl-2">
+        <span className="flex h-11 w-9 shrink-0 items-center justify-center text-muted">
+          <Plus size={20} />
+        </span>
+        <input
+          value={draft}
+          maxLength={200}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              add();
+            }
+          }}
+          onBlur={add}
+          enterKeyHint="enter"
+          placeholder="Añadir subtarea"
+          aria-label="Añadir subtarea"
+          className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted"
+        />
+      </div>
+    </div>
+  );
+}
+
 /** Create / edit task bottom sheet. */
 export default function TaskModal({ task, defaults = {}, onClose }) {
   const { categories } = useAppState();
@@ -67,6 +173,17 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
   const [recurrence, setRecurrence] = useState(task?.recurrence ?? defaults.recurrence ?? null);
   const [notes, setNotes] = useState(task?.notes ?? '');
   const [notesOpen, setNotesOpen] = useState(Boolean(task?.notes));
+  const [priority, setPriority] = useState(task?.priority ?? null);
+  // Routine checks are per day: open with today's view (yesterday's checks read as unchecked).
+  const [subtasks, setSubtasks] = useState(() => (task ? subtasksOn(task, today) : []));
+  const [subtasksOpen, setSubtasksOpen] = useState(subtasks.length > 0);
+  const stored = useAppState().tasks.find((t) => t.id === task?.id);
+  const doneSubtasks = subtasks.filter((s) => s.done).length;
+
+  const toggleSub = (id) => {
+    setSubtasks((list) => list.map((s) => (s.id === id ? { ...s, done: !s.done } : s)));
+    if (stored?.subtasks?.some((s) => s.id === id)) toggleSubtask(task.id, id, today); // keep the check even without "Guardar"
+  };
 
   const sortedCategories = useMemo(() => [...categories].sort((a, b) => a.order - b.order), [categories]);
   const tomorrow = addDays(today, 1);
@@ -94,6 +211,9 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
       date: recurrence ? null : date,
       reminder,
       recurrence,
+      priority,
+      subtasks: subtasks.filter((s) => s.title.trim()),
+      subtasksDay: recurrence ? today : null,
     };
     if (editing) updateTask(task.id, payload);
     else addTask(payload);
@@ -110,6 +230,18 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
               <X size={24} />
             </IconButton>
             <h2 className="flex-1 text-[19px] font-bold">{editing ? 'Editar tarea' : 'Nueva tarea'}</h2>
+            {editing && !task.recurrence && !task.completed && (
+              <IconButton
+                label="Posponer a mañana"
+                onClick={() => {
+                  const previous = postponeTask(task.id, today);
+                  showToast('Pospuesta para mañana', { actionLabel: 'Deshacer', onAction: () => moveTask(task.id, previous) });
+                  close();
+                }}
+              >
+                <Redo2 size={22} />
+              </IconButton>
+            )}
             {editing && (
               <IconButton
                 label="Eliminar tarea"
@@ -178,6 +310,28 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
                   </Chip>
                 </div>
               )}
+            </section>
+
+            {editing && task.recurrence && stored?.recurrence && <RoutineStats task={stored} today={today} />}
+
+            {/* Priority */}
+            <section>
+              <p className="mb-2 text-[13px] font-semibold tracking-wide text-muted uppercase">Prioridad</p>
+              <div className="flex gap-2">
+                <Chip active={priority === null} onClick={() => setPriority(null)}>
+                  Ninguna
+                </Chip>
+                {Object.entries(PRIORITY_META).map(([value, meta]) => (
+                  <Chip
+                    key={value}
+                    active={priority === value}
+                    onClick={() => setPriority(value)}
+                    style={priority === value ? { background: meta.color, color: '#fff' } : undefined}
+                  >
+                    {meta.label}
+                  </Chip>
+                ))}
+              </div>
             </section>
 
             {/* Category */}
@@ -273,6 +427,26 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
                 )}
                 {!isRecurrenceValid(recurrence) && <p className="mt-2 text-[13px] text-[#FF3B30]">Elegí al menos un día.</p>}
                 <p className="mt-2 text-[12.5px] leading-snug text-muted">Aparece sola en los días que correspondan dentro de Próximos 7 días.</p>
+              </OptionRow>
+
+              <OptionRow
+                icon={ListChecks}
+                label="Subtareas"
+                summary={subtasks.length ? `${doneSubtasks}/${subtasks.length}` : null}
+                open={subtasksOpen}
+                onToggle={() => {
+                  if (subtasksOpen) setSubtasks([]);
+                  setSubtasksOpen(!subtasksOpen);
+                }}
+              >
+                <SubtaskList
+                  items={subtasks}
+                  onToggle={toggleSub}
+                  onRename={(id, title) => setSubtasks((list) => list.map((s) => (s.id === id ? { ...s, title } : s)))}
+                  onRemove={(id) => setSubtasks((list) => list.filter((s) => s.id !== id))}
+                  onAdd={(title) => setSubtasks((list) => [...list, { id: uid(), title, done: false }])}
+                />
+                {recurrence && <p className="mt-2 text-[12.5px] leading-snug text-muted">En una rutina se desmarcan solas cada día nuevo.</p>}
               </OptionRow>
 
               <OptionRow

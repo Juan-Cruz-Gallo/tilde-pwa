@@ -5,7 +5,9 @@ import { isRecurrenceValid } from './recurrence';
 
 export const STORAGE_KEY = 'tilde:data:v1';
 export const SCHEMA_VERSION = 1;
-export const SWIPE_ACTIONS = ['complete', 'delete', 'star', 'duplicate'];
+export const SWIPE_ACTIONS = ['complete', 'delete', 'postpone', 'star', 'duplicate'];
+export const PRIORITIES = ['high', 'medium', 'low'];
+export const FOCUS_SORTS = ['priority', 'manual'];
 export const THEMES = ['light', 'dark'];
 
 export const DEFAULT_SETTINGS = {
@@ -15,6 +17,7 @@ export const DEFAULT_SETTINGS = {
   swipeRight: 'complete',
   swipeLeft: 'delete',
   theme: 'light',
+  focusSort: 'priority',
 };
 
 // ---------- Sanitizers (used on load and on backup import) ----------
@@ -52,8 +55,24 @@ export function sanitizeTask(raw, categoryIds) {
     completedAt: Number.isFinite(raw.completedAt) ? raw.completedAt : null,
     completedDates: recurrence && Array.isArray(raw.completedDates) ? raw.completedDates.filter(isValidKey) : [],
     starred: Boolean(raw.starred),
+    priority: PRIORITIES.includes(raw.priority) ? raw.priority : null,
+    subtasks: sanitizeSubtasks(raw.subtasks),
+    // Routines: the day the subtask checks belong to (they read as unchecked on any other day).
+    subtasksDay: recurrence && isValidKey(raw.subtasksDay) ? raw.subtasksDay : null,
     createdAt: Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now(),
   };
+}
+
+export function sanitizeSubtasks(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((s) => s && typeof s === 'object' && String(s.title ?? '').trim())
+    .slice(0, 50)
+    .map((s) => ({
+      id: typeof s.id === 'string' && s.id ? s.id : uid(),
+      title: String(s.title).trim().slice(0, 200),
+      done: Boolean(s.done),
+    }));
 }
 
 export function sanitizeSettings(raw) {
@@ -65,6 +84,7 @@ export function sanitizeSettings(raw) {
     swipeRight: SWIPE_ACTIONS.includes(s.swipeRight) ? s.swipeRight : DEFAULT_SETTINGS.swipeRight,
     swipeLeft: SWIPE_ACTIONS.includes(s.swipeLeft) ? s.swipeLeft : DEFAULT_SETTINGS.swipeLeft,
     theme: THEMES.includes(s.theme) ? s.theme : DEFAULT_SETTINGS.theme, // 'system' (removed) or invalid -> light
+    focusSort: FOCUS_SORTS.includes(s.focusSort) ? s.focusSort : DEFAULT_SETTINGS.focusSort,
   };
 }
 

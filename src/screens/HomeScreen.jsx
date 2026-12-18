@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { CalendarClock, CalendarDays, ChevronRight, CircleCheck, FolderPlus, Plus, Search, SearchX, Settings, X } from 'lucide-react';
-import { useAppState } from '../lib/store';
-import { categoryPendingCount, completedTasks, next7PendingCount, scheduledTasks, searchTasks, tasksLabel } from '../lib/agenda';
+import { ArrowDownWideNarrow, CalendarClock, CalendarDays, ChevronRight, CircleCheck, FolderPlus, Plus, Search, SearchX, Settings, Target, X } from 'lucide-react';
+import { updateSettings, useAppState } from '../lib/store';
+import { buildFocus, categoryPendingCount, completedTasks, next7PendingCount, scheduledTasks, searchTasks, tasksLabel } from '../lib/agenda';
 import { readableText } from '../lib/colors';
 import { navigate } from '../lib/router';
 import { useToday } from '../hooks/useToday';
@@ -24,6 +24,63 @@ function QuickCard({ icon: Icon, label, count, onClick }) {
       </div>
       <span className="text-[15px] font-semibold text-ink/80">{label}</span>
     </button>
+  );
+}
+
+const FOCUS_PREVIEW = 5;
+
+/** "Hoy / Enfoque": pending for today + overdue, sortable by priority. */
+function FocusSection({ state, today }) {
+  const { openTask } = useUI();
+  const [expanded, setExpanded] = useState(false);
+  const sort = state.settings.focusSort;
+  const items = useMemo(() => buildFocus(state, today, sort), [state, today, sort]);
+  const visible = expanded ? items : items.slice(0, FOCUS_PREVIEW);
+  const overdue = items.filter((i) => i.overdue).length;
+
+  return (
+    <section className="px-4 pt-2" aria-label="Hoy, enfoque">
+      <div className="mb-2 flex items-center gap-2 px-1">
+        <Target size={20} strokeWidth={2.4} style={{ color: 'var(--accent)' }} />
+        <h2 className="text-[20px] font-bold tracking-tight">Hoy</h2>
+        <span className="text-[13px] font-medium text-muted">
+          {items.length === 0 ? 'Todo listo' : `${items.length} pendiente${items.length === 1 ? '' : 's'}${overdue ? ` · ${overdue} atrasada${overdue === 1 ? '' : 's'}` : ''}`}
+        </span>
+        <span className="flex-1" />
+        {items.length > 1 && (
+          <button
+            type="button"
+            onClick={() => updateSettings({ focusSort: sort === 'priority' ? 'manual' : 'priority' })}
+            aria-label={sort === 'priority' ? 'Ordenado por prioridad. Cambiar a orden normal' : 'Orden normal. Ordenar por prioridad'}
+            className="-my-2 inline-flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold active:bg-fill"
+            style={sort === 'priority' ? { color: 'var(--accent)' } : { color: 'var(--app-muted)' }}
+          >
+            <ArrowDownWideNarrow size={16} strokeWidth={2.4} />
+            Prioridad
+          </button>
+        )}
+      </div>
+      {items.length ? (
+        <div className="space-y-2">
+          {visible.map((item) => (
+            <TaskCard key={item.key} item={item} showDate={item.overdue} postponable />
+          ))}
+          {items.length > FOCUS_PREVIEW && (
+            <button type="button" onClick={() => setExpanded(!expanded)} className="h-10 w-full rounded-xl text-[14px] font-semibold text-muted active:bg-fill">
+              {expanded ? 'Ver menos' : `Ver ${items.length - FOCUS_PREVIEW} más`}
+            </button>
+          )}
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => openTask({ defaults: { date: today } })}
+          className="flex h-12 w-full items-center justify-center rounded-2xl border-2 border-dashed border-line text-[13.5px] font-medium text-muted"
+        >
+          Nada pendiente para hoy. Tocá para añadir.
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -125,7 +182,9 @@ export default function HomeScreen() {
         </section>
       ) : (
         <>
-          <section className="grid grid-cols-2 gap-3 px-4 pt-2">
+          <FocusSection state={state} today={today} />
+
+          <section className="grid grid-cols-2 gap-3 px-4 pt-6">
             <QuickCard icon={CalendarDays} label="Próximos 7 días" count={counts.next7} onClick={() => navigate('/semana')} />
             <QuickCard icon={CircleCheck} label="Completadas" count={counts.completed} onClick={() => navigate('/completadas')} />
             <QuickCard icon={CalendarClock} label="Programado" count={counts.scheduled} onClick={() => navigate('/programado')} />

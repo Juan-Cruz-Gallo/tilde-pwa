@@ -2,7 +2,7 @@
 <html lang="es-AR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Cykl</title>
     <meta name="description" content="Tus tareas, rutinas y categorías. Funciona sin conexión." />
 
@@ -16,9 +16,9 @@
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png" />
 
-    <!-- Apply the saved appearance before first paint and before iOS reads the status bar style.
-         Dark: black-translucent (white clock, page painted underneath). Light: default (dark clock). -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- Fixed black-translucent: the page is painted under the status bar (the header pads itself with
+         env(safe-area-inset-top)), so the top edge always shows the active theme's background. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script>
       // Appearance before first paint. Anything unexpected ("system", old formats, corrupt JSON) -> light.
       (function () {
@@ -31,9 +31,8 @@
           document.documentElement.dataset.theme = theme;
           var dark = theme === 'dark';
           var color = document.querySelector('meta[name="theme-color"]');
-          var bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
           if (color) color.setAttribute('content', dark ? '#000000' : '#F2F2F7');
-          if (bar) bar.setAttribute('content', dark ? 'black-translucent' : 'default');
+          document.documentElement.style.backgroundColor = dark ? '#000000' : '#F2F2F7';
         } catch (e) {}
       })();
 
