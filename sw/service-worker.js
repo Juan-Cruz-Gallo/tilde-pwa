@@ -3,8 +3,12 @@ const VERSION = '__VERSION__';
 const CACHE = `tilde-${VERSION}`;
 const PRECACHE = __PRECACHE__;
 
+// `cache: 'reload'` bypasses the HTTP cache (GitHub Pages sends max-age=600), so a new version can
+// never precache an old index.html that points to JS files the deploy already deleted.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' })))),
+  );
 });
 
 self.addEventListener('message', (event) => {
@@ -26,10 +30,23 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // App shell: the app uses hash routing, so every navigation resolves to index.html.
+  // App shell (hash routing, so every navigation is index.html): network first so a deploy is
+  // picked up at once; cached copy when offline or when the network takes longer than 3 s.
   if (request.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html').then((cached) => cached || fetch(request)),
+      (async () => {
+        const cached = await caches.match('./index.html');
+        try {
+          const network = fetch(request, { cache: 'no-store' });
+          const response = cached
+            ? await Promise.race([network, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3000))])
+            : await network;
+          if (response.ok) return response;
+          return cached || response;
+        } catch {
+          return cached || Response.error();
+        }
+      })(),
     );
     return;
   }

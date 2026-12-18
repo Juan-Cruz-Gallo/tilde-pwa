@@ -20,17 +20,66 @@
          Dark: black-translucent (white clock, page painted underneath). Light: default (dark clock). -->
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <script>
+      // Appearance before first paint. Anything unexpected ("system", old formats, corrupt JSON) -> light.
       (function () {
         var theme = 'light';
         try {
-          var saved = JSON.parse(localStorage.getItem('tilde:data:v1')).settings.theme;
-          if (saved === 'dark' || saved === 'light') theme = saved;
-          else if (saved === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+          var data = JSON.parse(localStorage.getItem('tilde:data:v1') || 'null');
+          if (data && data.settings && data.settings.theme === 'dark') theme = 'dark';
         } catch (e) {}
-        var dark = theme === 'dark';
-        document.documentElement.dataset.theme = theme;
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#000000' : '#F2F2F7');
-        document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', dark ? 'black-translucent' : 'default');
+        try {
+          document.documentElement.dataset.theme = theme;
+          var dark = theme === 'dark';
+          var color = document.querySelector('meta[name="theme-color"]');
+          var bar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+          if (color) color.setAttribute('content', dark ? '#000000' : '#F2F2F7');
+          if (bar) bar.setAttribute('content', dark ? 'black-translucent' : 'default');
+        } catch (e) {}
+      })();
+
+      // Boot watchdog: never leave a blank screen. Records load/runtime errors; if the app has not
+      // rendered after 6 s (or a JS/CSS file fails to load) it clears the offline cache and reloads
+      // once; if it still fails it shows the exact error so it can be reported.
+      (function () {
+        var errors = (window.__bootErrors = []);
+        window.addEventListener(
+          'error',
+          function (e) {
+            var t = e.target;
+            if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
+              errors.push('No se pudo cargar ' + (t.src || t.href));
+              repair();
+            } else if (e.message) {
+              errors.push(e.message + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''));
+            }
+          },
+          true,
+        );
+        window.addEventListener('unhandledrejection', function (e) {
+          errors.push(String((e.reason && e.reason.message) || e.reason));
+        });
+
+        function repair() {
+          if (sessionStorage.getItem('cykl:repaired')) return false;
+          sessionStorage.setItem('cykl:repaired', '1');
+          var jobs = [];
+          if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }));
+          if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x); })); }));
+          Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+          return true;
+        }
+
+        setTimeout(function () {
+          var root = document.getElementById('root');
+          if (!root || root.childElementCount > 0) return sessionStorage.removeItem('cykl:repaired');
+          if (repair()) return;
+          var box = document.createElement('div');
+          box.style.cssText = 'font:16px -apple-system,sans-serif;padding:max(env(safe-area-inset-top),24px) 24px 24px;color:#1c1c1e;background:#f2f2f7;min-height:100vh';
+          box.innerHTML = '<h1 style="font-size:22px">Cykl no pudo iniciar</h1><p>Tus datos siguen guardados en este dispositivo. Mandá este detalle para corregirlo:</p><pre style="white-space:pre-wrap;background:#fff;padding:12px;border-radius:12px;font-size:13px"></pre><button style="font:inherit;padding:12px 18px;border-radius:12px;border:0;background:#1c1c1e;color:#fff">Reintentar</button>';
+          box.querySelector('pre').textContent = (errors.length ? errors.join('\n') : 'Sin errores registrados.') + '\n\n' + navigator.userAgent;
+          box.querySelector('button').onclick = function () { sessionStorage.removeItem('cykl:repaired'); location.reload(); };
+          document.body.appendChild(box);
+        }, 6000);
       })();
     </script>
   </head>

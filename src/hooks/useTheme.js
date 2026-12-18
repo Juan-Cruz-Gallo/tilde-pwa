@@ -19,7 +19,8 @@ export function useAccent(accent) {
  * iOS reads apple-mobile-web-app-status-bar-style only at launch, so a change there fully applies
  * the next time the app is opened; the inline script in index.html sets it before that read.
  */
-export function useThemeMode(theme) {
+export function useThemeMode(requested) {
+  const theme = requested === 'dark' ? 'dark' : 'light'; // defensive: anything else is light
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;
