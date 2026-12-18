@@ -2,11 +2,11 @@ import { Check } from 'lucide-react';
 import { PALETTE, readableText } from '../lib/colors';
 
 /** Curated palette + native custom color picker as the last swatch. */
-export default function ColorGrid({ value, onChange }) {
-  const custom = !PALETTE.includes(value?.toUpperCase());
+export default function ColorGrid({ value, onChange, colors = PALETTE, columns = 7 }) {
+  const custom = !colors.includes(value?.toUpperCase());
   return (
-    <div className="grid grid-cols-7 gap-3">
-      {PALETTE.map((color) => {
+    <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      {colors.map((color) => {
         const selected = value?.toUpperCase() === color;
         return (
           <button

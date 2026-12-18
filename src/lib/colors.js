@@ -3,6 +3,9 @@ export const PALETTE = [
   '#AF52DE', '#FF2D55', '#FF3B30', '#FF6B3D', '#FF9500', '#FFCC00', '#8E8E93',
 ];
 
+/** Curated accent choices for the app chrome (categories use the full PALETTE). */
+export const ACCENT_PALETTE = ['#00B4D8', '#52D017', '#0A84FF', '#AF52DE', '#FF3B30', '#FF9500', '#8E8E93'];
+
 export const DEFAULT_ACCENT = '#52D017';
 export const DARK_TEXT = '#1C1C1E';
 export const LIGHT_TEXT = '#FFFFFF';

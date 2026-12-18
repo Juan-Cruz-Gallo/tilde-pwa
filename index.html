@@ -11,22 +11,26 @@
     <meta name="theme-color" content="#F2F2F7" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Cykl" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png" />
 
-    <!-- Apply the saved appearance before first paint (avoids a white flash in dark mode). -->
+    <!-- Apply the saved appearance before first paint and before iOS reads the status bar style.
+         Dark: black-translucent (white clock, page painted underneath). Light: default (dark clock). -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <script>
       (function () {
-        var mode = 'system';
+        var theme = 'light';
         try {
-          mode = JSON.parse(localStorage.getItem('tilde:data:v1')).settings.theme || 'system';
+          var saved = JSON.parse(localStorage.getItem('tilde:data:v1')).settings.theme;
+          if (saved === 'dark' || saved === 'light') theme = saved;
+          else if (saved === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
         } catch (e) {}
-        var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        var dark = theme === 'dark';
+        document.documentElement.dataset.theme = theme;
         document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#000000' : '#F2F2F7');
+        document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', dark ? 'black-translucent' : 'default');
       })();
     </script>
   </head>

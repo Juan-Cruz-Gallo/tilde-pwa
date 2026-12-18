@@ -6,7 +6,10 @@ import { isRecurrenceValid } from './recurrence';
 export const STORAGE_KEY = 'tilde:data:v1';
 export const SCHEMA_VERSION = 1;
 export const SWIPE_ACTIONS = ['complete', 'delete', 'star', 'duplicate'];
-export const THEMES = ['system', 'light', 'dark'];
+export const THEMES = ['light', 'dark'];
+
+// Installs saved with the removed "Sistema" option keep what they were showing.
+const prefersDark = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 
 export const DEFAULT_SETTINGS = {
   anytimeOnTop: false,
@@ -14,7 +17,7 @@ export const DEFAULT_SETTINGS = {
   accent: DEFAULT_ACCENT,
   swipeRight: 'complete',
   swipeLeft: 'delete',
-  theme: 'system',
+  theme: 'light',
 };
 
 // ---------- Sanitizers (used on load and on backup import) ----------
@@ -64,7 +67,7 @@ export function sanitizeSettings(raw) {
     accent: isHex(s.accent) ? s.accent.toUpperCase() : DEFAULT_ACCENT,
     swipeRight: SWIPE_ACTIONS.includes(s.swipeRight) ? s.swipeRight : DEFAULT_SETTINGS.swipeRight,
     swipeLeft: SWIPE_ACTIONS.includes(s.swipeLeft) ? s.swipeLeft : DEFAULT_SETTINGS.swipeLeft,
-    theme: THEMES.includes(s.theme) ? s.theme : DEFAULT_SETTINGS.theme,
+    theme: THEMES.includes(s.theme) ? s.theme : s.theme === 'system' && prefersDark() ? 'dark' : DEFAULT_SETTINGS.theme,
   };
 }
 

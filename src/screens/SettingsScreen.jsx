@@ -14,6 +14,7 @@ import { goBack } from '../lib/router';
 import { useUI } from '../components/ui-context';
 import Header from '../components/Header';
 import ColorGrid from '../components/ColorGrid';
+import { ACCENT_PALETTE } from '../lib/colors';
 import { SWIPE_META } from '../components/TaskCard';
 import { Segmented, Toggle } from '../components/primitives';
 
@@ -158,13 +159,12 @@ export default function SettingsScreen() {
           </div>
         )}
 
-        <Group title="Apariencia" footer="Sistema sigue el modo claro u oscuro del iPhone.">
+        <Group title="Apariencia" footer="Si la barra superior del iPhone no cambia de color, cerrá la app y volvé a abrirla.">
           <div className="p-3">
             <Segmented
               options={[
                 { value: 'light', label: 'Claro' },
                 { value: 'dark', label: 'Oscuro' },
-                { value: 'system', label: 'Sistema' },
               ]}
               value={settings.theme}
               onChange={(theme) => updateSettings({ theme })}
@@ -190,9 +190,9 @@ export default function SettingsScreen() {
           </Row>
         </Group>
 
-        <Group title="Color de acento" footer="Botones, íconos y títulos. Para claro u oscuro usá Apariencia.">
+        <Group title="Color de acento" footer="Botones, íconos y títulos de toda la app. Cada categoría tiene su propio color, que elegís al crearla o editarla.">
           <div className="p-4">
-            <ColorGrid value={settings.accent} onChange={(accent) => updateSettings({ accent })} />
+            <ColorGrid colors={ACCENT_PALETTE} columns={8} value={settings.accent} onChange={(accent) => updateSettings({ accent })} />
           </div>
         </Group>
 

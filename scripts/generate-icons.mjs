@@ -1,62 +1,103 @@
-// Renders the app icons (SVG favicon + PNGs) from one vector design, using Playwright Chromium.
+// Builds the app icons from the original logo image (assets/icon-source.jpg):
+// crops the dark rounded square, paints its outer corners solid #0A0A0C (iOS rounds them itself),
+// normalizes the JPEG's near-black background to #0A0A0C and exports the PNG sizes.
 // Usage: npm run icons   (requires `playwright` resolvable from this machine)
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-const BG = '#0A0A0C';
-
-/** Loop that flows into a check stroke: electric blue on the left fading to white on the right. */
-function glyph() {
-  return `
-    <defs>
-      <linearGradient id="g" x1="110" y1="0" x2="400" y2="0" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="#00B4D8"/>
-        <stop offset="0.45" stop-color="#38BDF8"/>
-        <stop offset="1" stop-color="#FFFFFF"/>
-      </linearGradient>
-      <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
-        <feGaussianBlur stdDeviation="14"/>
-      </filter>
-    </defs>
-    <path id="loop" d="M 292 318 C 252 396, 120 398, 120 306 C 120 222, 238 214, 278 296 C 304 350, 330 362, 392 168"
-      fill="none" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
-    <use href="#loop" stroke="#38BDF8" opacity="0.45" filter="url(#glow)"/>
-    <use href="#loop" stroke="url(#g)"/>`;
-}
-
-/** Full-bleed square (iOS rounds the corners). `inset` shrinks the glyph for maskable icons. */
-function iconSvg(size, inset = 1) {
-  const k = (size * inset) / 512;
-  const o = (size - size * inset) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-    <rect width="${size}" height="${size}" fill="${BG}"/>
-    <g transform="translate(${o} ${o}) scale(${k})">${glyph()}</g>
-  </svg>`;
-}
-
-// Favicon: same design with rounded corners, since browsers do not mask it.
-writeFileSync(
-  'public/icons/icon.svg',
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${BG}"/>${glyph()}</svg>\n`,
-);
-console.log('✓ public/icons/icon.svg');
-
+const source = `data:image/jpeg;base64,${readFileSync('assets/icon-source.jpg').toString('base64')}`;
 const targets = [
   { file: 'public/icons/apple-touch-icon.png', size: 180, inset: 1 },
   { file: 'public/icons/icon-192.png', size: 192, inset: 1 },
   { file: 'public/icons/icon-512.png', size: 512, inset: 1 },
   { file: 'public/icons/icon-maskable-512.png', size: 512, inset: 0.8 },
+  { file: 'public/icons/favicon-64.png', size: 64, inset: 1 },
 ];
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ deviceScaleFactor: 1 });
-for (const { file, size, inset } of targets) {
-  await page.setViewportSize({ width: size, height: size });
-  await page.setContent(`<html><body style="margin:0">${iconSvg(size, inset)}</body></html>`);
-  writeFileSync(file, await page.screenshot({ clip: { x: 0, y: 0, width: size, height: size } }));
-  console.log('✓', file);
-}
+const page = await browser.newPage();
+await page.setContent('<html><body></body></html>');
+
+const outputs = await page.evaluate(
+  async ({ source, targets }) => {
+    const img = new Image();
+    img.src = source;
+    await img.decode();
+    const work = document.createElement('canvas');
+    work.width = img.width;
+    work.height = img.height;
+    const wctx = work.getContext('2d');
+    wctx.drawImage(img, 0, 0);
+    const all = wctx.getImageData(0, 0, img.width, img.height).data;
+
+    // 1. Bounding box of the dark square (rows/columns where most pixels are dark).
+    const dark = (x, y) => {
+      const i = (y * img.width + x) * 4;
+      return Math.max(all[i], all[i + 1], all[i + 2]) < 60;
+    };
+    const rowDark = (y) => { let n = 0; for (let x = 0; x < img.width; x++) n += dark(x, y); return n; };
+    const colDark = (x) => { let n = 0; for (let y = 0; y < img.height; y++) n += dark(x, y); return n; };
+    let top = 0, bottom = img.height - 1, left = 0, right = img.width - 1;
+    while (rowDark(top) < img.width * 0.3) top++;
+    while (rowDark(bottom) < img.width * 0.3) bottom--;
+    while (colDark(left) < img.height * 0.3) left++;
+    while (colDark(right) < img.height * 0.3) right--;
+    const side = Math.min(right - left, bottom - top) + 1;
+    const cx = (left + right) / 2, cy = (top + bottom) / 2;
+    const sx = Math.round(cx - side / 2), sy = Math.round(cy - side / 2);
+
+    // 2. Square crop at native resolution.
+    const crop = document.createElement('canvas');
+    crop.width = crop.height = side;
+    const cctx = crop.getContext('2d');
+    cctx.drawImage(img, sx, sy, side, side, 0, 0, side, side);
+    const data = cctx.getImageData(0, 0, side, side);
+    const px = data.data;
+
+    // 3. Corners: everything outside a slightly inset rounded rect becomes #0A0A0C
+    //    (the inset swallows the anti-aliased light fringe of the original rounded corners).
+    const radius = side * 0.24;
+    const inset = 3;
+    for (let y = 0; y < side; y++) {
+      for (let x = 0; x < side; x++) {
+        const i = (y * side + x) * 4;
+        const qx = x < radius ? radius - x : x > side - 1 - radius ? x - (side - 1 - radius) : 0;
+        const qy = y < radius ? radius - y : y > side - 1 - radius ? y - (side - 1 - radius) : 0;
+        const outsideCorner = qx > 0 && qy > 0 && Math.hypot(qx, qy) > radius - inset;
+        const edge = x < inset || y < inset || x >= side - inset || y >= side - inset;
+        // 4. Normalize near-black, unsaturated JPEG background to exactly #0A0A0C.
+        const max = Math.max(px[i], px[i + 1], px[i + 2]);
+        const min = Math.min(px[i], px[i + 1], px[i + 2]);
+        const nearBlack = max < 34 && max - min < 12;
+        if (outsideCorner || edge || nearBlack) {
+          px[i] = 10; px[i + 1] = 10; px[i + 2] = 12; px[i + 3] = 255;
+        }
+      }
+    }
+    cctx.putImageData(data, 0, 0);
+
+    // 5. Export each size (maskable keeps the logo inside the safe zone).
+    return targets.map(({ size, inset: k }) => {
+      const out = document.createElement('canvas');
+      out.width = out.height = size;
+      const octx = out.getContext('2d');
+      octx.fillStyle = '#0A0A0C';
+      octx.fillRect(0, 0, size, size);
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      const s = size * k;
+      octx.drawImage(crop, (size - s) / 2, (size - s) / 2, s, s);
+      return { crop: [sx, sy, side], url: out.toDataURL('image/png') };
+    });
+  },
+  { source, targets },
+);
+
+outputs.forEach(({ url, crop }, i) => {
+  writeFileSync(targets[i].file, Buffer.from(url.split(',')[1], 'base64'));
+  console.log('✓', targets[i].file, i === 0 ? `(crop x=${crop[0]} y=${crop[1]} side=${crop[2]}px)` : '');
+});
 await browser.close();

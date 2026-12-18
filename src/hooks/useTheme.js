@@ -14,22 +14,20 @@ export function useAccent(accent) {
 }
 
 /**
- * Light / dark / system appearance. Sets data-theme on <html> (all colors come from CSS tokens)
- * and follows the OS setting live while "system" is selected.
+ * Light / dark appearance. Sets data-theme on <html> (every color comes from CSS tokens) and keeps
+ * the iOS chrome in sync: theme-color for the status bar background and the status bar style.
+ * iOS reads apple-mobile-web-app-status-bar-style only at launch, so a change there fully applies
+ * the next time the app is opened; the inline script in index.html sets it before that read.
  */
-export function useThemeMode(mode) {
+export function useThemeMode(theme) {
   useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const apply = () => {
-      const resolved = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode;
-      document.documentElement.dataset.theme = resolved;
-      if (!document.documentElement.style.getPropertyValue('--page-bg')) setThemeColorMeta(themeBackground());
-    };
-    apply();
-    if (mode !== 'system') return undefined;
-    media.addEventListener('change', apply);
-    return () => media.removeEventListener('change', apply);
-  }, [mode]);
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    document
+      .querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
+      ?.setAttribute('content', theme === 'dark' ? 'black-translucent' : 'default');
+    if (!root.style.getPropertyValue('--page-bg')) setThemeColorMeta(themeBackground());
+  }, [theme]);
 }
 
 /** Paints the page (and the iOS overscroll area) with a screen-specific background. */
