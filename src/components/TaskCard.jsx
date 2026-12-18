@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from 'react';
-import { Bell, CalendarDays, Check, Copy, Flag, Flame, ListChecks, Redo2, Repeat, StickyNote, Star, Trash2 } from 'lucide-react';
+import { Bell, CalendarDays, Check, Copy, Flag, Flame, ListChecks, Redo2, Repeat, Star, Trash2 } from 'lucide-react';
 import { routineStreak, subtaskProgress } from '../lib/routineStats';
 import { useAppState } from '../lib/store';
 import { readableText } from '../lib/colors';
@@ -74,6 +74,7 @@ export function TaskCardBody({ item, tinted = true, showDate = false, checked, o
   if (priority) meta.push({ icon: Flag, text: priority.label, color: isWhite ? priority.color : undefined, key: 'priority' });
   const progress = subtaskProgress(task, item.date);
   if (progress.total) meta.push({ icon: ListChecks, text: `${progress.done}/${progress.total}`, key: 'subtasks' });
+  const notePreview = task.notes ? task.notes.split('\n').map((l) => l.trim()).find(Boolean) : '';
   const streak = task.recurrence && item.date === today ? routineStreak(task, today) : 0;
   if (streak > 0) meta.push({ icon: Flame, text: String(streak), color: isWhite ? '#FF9500' : undefined, key: 'streak', label: `Racha de ${streak} ${streak === 1 ? 'día' : 'días'}` });
 
@@ -98,6 +99,11 @@ export function TaskCardBody({ item, tinted = true, showDate = false, checked, o
       )}
       <div className="min-w-0 flex-1">
         <p className={`break-words text-[16px] leading-snug font-semibold ${done ? 'line-through opacity-60' : ''}`}>{task.title}</p>
+        {notePreview && (
+          <p className="mt-0.5 truncate text-[13.5px] leading-snug opacity-65" title={notePreview}>
+            {notePreview}
+          </p>
+        )}
         {meta.length > 0 && (
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] font-medium opacity-80">
             {meta.map(({ icon: Icon, text, color, key, label }) => (
@@ -109,10 +115,9 @@ export function TaskCardBody({ item, tinted = true, showDate = false, checked, o
           </div>
         )}
       </div>
-      {(task.starred || task.notes) && (
+      {task.starred && (
         <div className="flex shrink-0 items-center gap-2 opacity-90">
-          {task.starred && <Star size={17} fill="currentColor" strokeWidth={0} aria-label="Destacada" />}
-          {task.notes && <StickyNote size={17} strokeWidth={2.2} aria-label="Tiene notas" />}
+          <Star size={17} fill="currentColor" strokeWidth={0} aria-label="Destacada" />
         </div>
       )}
       {onPostpone && (

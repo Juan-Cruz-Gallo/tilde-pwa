@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Bell, CalendarDays, Check, Flame, ListChecks, Plus, Redo2, Repeat, StickyNote, Trash2, X } from 'lucide-react';
+import { Bell, CalendarDays, Check, Copy, Flame, ListChecks, Plus, Redo2, Repeat, StickyNote, Trash2, X } from 'lucide-react';
 import BottomSheet from './BottomSheet';
 import { IconButton } from './primitives';
 import { useUI } from './ui-context';
 import { addDays, shortDate, weekdayOf } from '../lib/dates';
 import { readableText } from '../lib/colors';
 import { RECURRENCE_OPTIONS, WEEK_ORDER, isRecurrenceValid, recurrenceLabel } from '../lib/recurrence';
-import { addTask, deleteTask, moveTask, postponeTask, restoreTask, toggleSubtask, updateTask, useAppState } from '../lib/store';
+import { addTask, deleteTask, duplicateTask, moveTask, postponeTask, restoreTask, toggleSubtask, updateTask, useAppState } from '../lib/store';
 import { lastSevenDays, routineStreak, subtasksOn } from '../lib/routineStats';
 import { uid } from '../lib/ids';
 import { PRIORITY_META } from './TaskCard';
@@ -163,7 +163,7 @@ function SubtaskList({ items, onToggle, onRename, onRemove, onAdd }) {
 export default function TaskModal({ task, defaults = {}, onClose }) {
   const { categories } = useAppState();
   const today = useToday();
-  const { openCategory, showToast } = useUI();
+  const { openCategory, openTask, showToast } = useUI();
   const editing = Boolean(task);
 
   const [title, setTitle] = useState(task?.title ?? '');
@@ -240,6 +240,23 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
                 }}
               >
                 <Redo2 size={22} />
+              </IconButton>
+            )}
+            {editing && (
+              <IconButton
+                label={task.recurrence ? 'Duplicar rutina' : 'Duplicar tarea'}
+                onClick={() => {
+                  // Exact copy of what is saved (subtasks unchecked), opened right away to adjust it.
+                  const copy = duplicateTask(task.id);
+                  if (!copy) return;
+                  showToast(task.recurrence ? 'Rutina duplicada' : 'Tarea duplicada', {
+                    actionLabel: 'Deshacer',
+                    onAction: () => deleteTask(copy.id),
+                  });
+                  openTask({ task: copy });
+                }}
+              >
+                <Copy size={21} />
               </IconButton>
             )}
             {editing && (

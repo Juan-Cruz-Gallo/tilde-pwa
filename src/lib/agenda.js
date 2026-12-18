@@ -93,13 +93,35 @@ const normalize = (text) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
-export function searchTasks(state, query) {
+export const SEARCH_FILTERS = [
+  { id: 'all', label: 'Todas' },
+  { id: 'pending', label: 'Pendientes' },
+  { id: 'routines', label: 'Rutinas' },
+  { id: 'overdue', label: 'Atrasadas' },
+];
+
+const STATUS_TEST = {
+  all: () => true,
+  // Pending: open one-off tasks, plus routines still to do today.
+  pending: (t, today) => (isRoutine(t) ? occursOn(t.recurrence, today) && !t.completedDates.includes(today) : !t.completed),
+  routines: (t) => isRoutine(t),
+  overdue: (t, today) => !isRoutine(t) && !t.completed && Boolean(t.date) && t.date < today,
+};
+
+/** Search text (title or notes) combined with a quick filter and an optional category. */
+export function searchTasks(state, query, { status = null, categoryId = null, today } = {}) {
   const q = normalize(query.trim());
-  if (!q) return [];
+  const test = STATUS_TEST[status] ?? STATUS_TEST.all;
+  if (!q && !status && !categoryId) return []; // nothing typed or picked yet: keep the home screen
   return state.tasks
-    .filter((t) => normalize(t.title).includes(q) || normalize(t.notes).includes(q))
-    .map((t) => makeItem(t))
-    .sort((a, b) => Number(a.done) - Number(b.done) || (a.date ?? '9999').localeCompare(b.date ?? '9999'));
+    .filter((t) => (!q || normalize(t.title).includes(q) || normalize(t.notes).includes(q)) && test(t, today) && (!categoryId || t.categoryId === categoryId))
+    .map((t) => (isRoutine(t) ? makeItem(t, today) : makeItem(t)))
+    .sort(
+      (a, b) =>
+        Number(a.done) - Number(b.done) ||
+        Number(isRoutine(a.task)) - Number(isRoutine(b.task)) ||
+        (a.date ?? '9999').localeCompare(b.date ?? '9999'),
+    );
 }
 
 export function groupByDate(items, getDate) {

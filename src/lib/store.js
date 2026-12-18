@@ -91,16 +91,27 @@ export function updateTask(id, changes) {
   });
 }
 
+// Where each removed task was, so "Deshacer" puts it back in exactly the same place.
+const removedIndex = new WeakMap();
+
+const insertAt = (list, index, item) => {
+  const at = Number.isInteger(index) ? Math.min(Math.max(index, 0), list.length) : list.length;
+  return [...list.slice(0, at), item, ...list.slice(at)];
+};
+
 /** Removes a task and returns it, so the caller can offer "Deshacer". */
 export function deleteTask(id) {
-  const removed = state.tasks.find((t) => t.id === id);
+  const index = state.tasks.findIndex((t) => t.id === id);
+  if (index < 0) return undefined;
+  const removed = state.tasks[index];
+  removedIndex.set(removed, index);
   setState((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) }));
   return removed;
 }
 
 export function restoreTask(task) {
   if (!task) return;
-  setState((s) => (s.tasks.some((t) => t.id === task.id) ? {} : { tasks: [...s.tasks, task] }));
+  setState((s) => (s.tasks.some((t) => t.id === task.id) ? {} : { tasks: insertAt(s.tasks, removedIndex.get(task), task) }));
 }
 
 /** One-off tasks toggle `completed`; routines toggle only the given occurrence date. */
@@ -162,8 +173,35 @@ export function toggleSubtask(taskId, subtaskId, date) {
   });
 }
 
-export function clearCompleted() {
-  setState((s) => ({ tasks: s.tasks.filter((t) => t.recurrence || !t.completed) }));
+const DAY_MS = 864e5;
+
+/**
+ * Deletes completed one-off tasks, all of them or only those completed more than `olderThanDays`
+ * ago (tasks with no completion time are kept then). Routines are never touched, so their history
+ * and streaks stay. Returns the removed tasks with their positions, for "Deshacer".
+ */
+export function clearCompleted({ olderThanDays = null } = {}) {
+  const cutoff = olderThanDays === null ? null : Date.now() - olderThanDays * DAY_MS;
+  const matches = (t) => !t.recurrence && t.completed && (cutoff === null || (t.completedAt !== null && t.completedAt < cutoff));
+  const removed = state.tasks.map((task, index) => ({ task, index })).filter(({ task }) => matches(task));
+  if (removed.length) setState((s) => ({ tasks: s.tasks.filter((t) => !matches(t)) }));
+  return removed;
+}
+
+export function countCompleted({ olderThanDays = null } = {}) {
+  const cutoff = olderThanDays === null ? null : Date.now() - olderThanDays * DAY_MS;
+  return state.tasks.filter((t) => !t.recurrence && t.completed && (cutoff === null || (t.completedAt !== null && t.completedAt < cutoff))).length;
+}
+
+/** Puts back what clearCompleted removed, each task at its original position. */
+export function restoreCleared(removed) {
+  setState((s) => {
+    let tasks = s.tasks;
+    for (const { task, index } of [...removed].sort((a, b) => a.index - b.index)) {
+      if (!tasks.some((t) => t.id === task.id)) tasks = insertAt(tasks, index, task);
+    }
+    return { tasks };
+  });
 }
 
 // ---------- Category actions ----------

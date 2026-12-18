@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { ArrowDownWideNarrow, CalendarClock, CalendarDays, ChevronRight, CircleCheck, FolderPlus, Plus, Search, SearchX, Settings, Target, X } from 'lucide-react';
 import { updateSettings, useAppState } from '../lib/store';
-import { buildFocus, categoryPendingCount, completedTasks, next7PendingCount, scheduledTasks, searchTasks, tasksLabel } from '../lib/agenda';
+import { SEARCH_FILTERS, buildFocus, categoryPendingCount, completedTasks, next7PendingCount, scheduledTasks, searchTasks, tasksLabel } from '../lib/agenda';
 import { readableText } from '../lib/colors';
+import { occursOn } from '../lib/recurrence';
 import { navigate } from '../lib/router';
 import { useToday } from '../hooks/useToday';
 import { useUI } from '../components/ui-context';
@@ -28,6 +29,21 @@ function QuickCard({ icon: Icon, label, count, onClick }) {
 }
 
 const FOCUS_PREVIEW = 5;
+
+function FilterChip({ active, onClick, children, color }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-semibold whitespace-nowrap transition active:scale-95 ${active ? '' : 'bg-fill text-ink/80'}`}
+      style={active ? { background: color ?? 'var(--accent)', color: color ? readableText(color) : 'var(--accent-contrast)' } : undefined}
+    >
+      {color && !active && <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />}
+      {children}
+    </button>
+  );
+}
 
 /** "Hoy / Enfoque": pending for today + overdue, sortable by priority. */
 function FocusSection({ state, today }) {
@@ -90,6 +106,8 @@ export default function HomeScreen() {
   const { openCategory } = useUI();
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
+  const [status, setStatus] = useState(null); // null: no chip picked yet ("Todas" shown as active)
+  const [categoryFilter, setCategoryFilter] = useState(null);
   const inputRef = useRef(null);
 
   const counts = useMemo(
@@ -101,12 +119,17 @@ export default function HomeScreen() {
     [state, today],
   );
   const categories = useMemo(() => [...state.categories].sort((a, b) => a.order - b.order), [state.categories]);
-  const results = useMemo(() => searchTasks(state, query), [state, query]);
+  const results = useMemo(
+    () => searchTasks(state, query, { status, categoryId: categoryFilter, today }),
+    [state, query, status, categoryFilter, today],
+  );
 
   const toggleSearch = () => {
     if (searching) {
       setSearching(false);
       setQuery('');
+      setStatus(null);
+      setCategoryFilter(null);
       return;
     }
     // The input is always mounted, so focusing inside the tap lets iOS open the keyboard.
@@ -114,7 +137,8 @@ export default function HomeScreen() {
     inputRef.current?.focus({ preventScroll: true });
   };
 
-  const showResults = searching && query.trim().length > 0;
+  const filtering = status !== null || categoryFilter !== null;
+  const showResults = searching && (query.trim().length > 0 || filtering);
 
   return (
     <div className="pb-safe-fab min-h-dvh">
@@ -163,6 +187,23 @@ export default function HomeScreen() {
             </button>
           </div>
         </div>
+        <div className="search-filters" data-open={searching} inert={!searching}>
+          <div>
+            <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 pt-1 pb-3" role="group" aria-label="Filtros rápidos">
+              {SEARCH_FILTERS.map((f) => (
+                <FilterChip key={f.id} active={(status ?? 'all') === f.id} onClick={() => setStatus(f.id)}>
+                  {f.label}
+                </FilterChip>
+              ))}
+              {categories.length > 0 && <span className="mx-0.5 w-px shrink-0 self-stretch bg-line" aria-hidden />}
+              {categories.map((c) => (
+                <FilterChip key={c.id} color={c.color} active={categoryFilter === c.id} onClick={() => setCategoryFilter(categoryFilter === c.id ? null : c.id)}>
+                  {c.name}
+                </FilterChip>
+              ))}
+            </div>
+          </div>
+        </div>
       </header>
 
       {showResults ? (
@@ -173,11 +214,15 @@ export default function HomeScreen() {
           {results.length ? (
             <div className="space-y-2">
               {results.map((item) => (
-                <TaskCard key={item.key} item={item} showDate checkable={!item.task.recurrence} />
+                <TaskCard key={item.key} item={item} showDate checkable={!item.task.recurrence || occursOn(item.task.recurrence, today)} />
               ))}
             </div>
           ) : (
-            <EmptyState icon={SearchX} title="Sin resultados" subtitle={`No encontramos tareas con "${query.trim()}".`} />
+            <EmptyState
+              icon={SearchX}
+              title="Sin resultados"
+              subtitle={query.trim() ? `No encontramos tareas con "${query.trim()}" con estos filtros.` : 'No hay tareas con estos filtros.'}
+            />
           )}
         </section>
       ) : (
