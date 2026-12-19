@@ -12,6 +12,20 @@ import { uid } from '../lib/ids';
 import { PRIORITY_META } from './TaskCard';
 import { useToday } from '../hooks/useToday';
 
+/**
+ * Desktop browsers only open the calendar when the (invisible) calendar icon is clicked; a click
+ * anywhere else on the hidden input just focuses a date segment. With a mouse, open it explicitly.
+ * Touch devices are left alone: they already open their native picker on tap.
+ */
+function openDatePicker(e) {
+  if (!window.matchMedia?.('(pointer: fine)').matches) return;
+  try {
+    e.currentTarget.showPicker?.();
+  } catch {
+    // Not allowed here (e.g. no user activation): the browser's default behavior still applies.
+  }
+}
+
 function nextFullHour() {
   const h = (new Date().getHours() + 1) % 24;
   return `${String(h).padStart(2, '0')}:00`;
@@ -319,6 +333,7 @@ export default function TaskModal({ task, defaults = {}, onClose }) {
                       aria-label="Elegir fecha"
                       value={date ?? ''}
                       onChange={(e) => e.target.value && setDate(e.target.value)}
+                      onClick={openDatePicker}
                       className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                     />
                   </label>

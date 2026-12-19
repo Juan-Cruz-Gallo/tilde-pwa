@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowDownWideNarrow, CalendarClock, CalendarDays, ChevronRight, CircleCheck, FolderPlus, Plus, Search, SearchX, Settings, Target, X } from 'lucide-react';
+import { ArrowDownWideNarrow, CalendarClock, CalendarDays, ChevronRight, CircleCheck, FolderPlus, Plus, Repeat, Search, SearchX, Settings, Target, X } from 'lucide-react';
 import { updateSettings, useAppState } from '../lib/store';
-import { SEARCH_FILTERS, buildFocus, categoryPendingCount, completedTasks, next7PendingCount, scheduledTasks, searchTasks, tasksLabel } from '../lib/agenda';
+import { SEARCH_FILTERS, buildFocus, categoryPendingCount, completedTasks, next7PendingCount, routines, scheduledTasks, searchTasks, tasksLabel } from '../lib/agenda';
 import { readableText } from '../lib/colors';
 import { occursOn } from '../lib/recurrence';
 import { navigate } from '../lib/router';
@@ -115,6 +115,8 @@ export default function HomeScreen() {
       next7: next7PendingCount(state, today),
       completed: completedTasks(state).length,
       scheduled: scheduledTasks(state, today).length,
+      // Routines still to do today (same rule as the category cards).
+      routines: routines(state).filter((t) => occursOn(t.recurrence, today) && !t.completedDates.includes(today)).length,
     }),
     [state, today],
   );
@@ -151,6 +153,19 @@ export default function HomeScreen() {
           >
             Cykl
           </h1>
+          {/* Settings, left of the magnifier; hidden while the search field covers the header. */}
+          <button
+            type="button"
+            aria-label="Opciones"
+            title="Opciones"
+            tabIndex={searching ? -1 : 0}
+            aria-hidden={searching}
+            onClick={() => navigate('/opciones')}
+            className="absolute top-1/2 right-[52px] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full transition-[opacity,transform] duration-200 active:scale-90 active:bg-fill"
+            style={{ opacity: searching ? 0 : 1, pointerEvents: searching ? 'none' : 'auto' }}
+          >
+            <Settings size={24} strokeWidth={2.2} />
+          </button>
           {/* The magnifier is the collapsed search bar: it widens into the field in place. */}
           <div
             className="search-shell absolute top-1/2 right-2 flex h-11 -translate-y-1/2 items-center overflow-hidden rounded-full"
@@ -233,7 +248,7 @@ export default function HomeScreen() {
             <QuickCard icon={CalendarDays} label="Próximos 7 días" count={counts.next7} onClick={() => navigate('/semana')} />
             <QuickCard icon={CircleCheck} label="Completadas" count={counts.completed} onClick={() => navigate('/completadas')} />
             <QuickCard icon={CalendarClock} label="Programado" count={counts.scheduled} onClick={() => navigate('/programado')} />
-            <QuickCard icon={Settings} label="Opciones" onClick={() => navigate('/opciones')} />
+            <QuickCard icon={Repeat} label="Rutinas" count={counts.routines} onClick={() => navigate('/rutinas')} />
           </section>
 
           <section className="px-4 pt-7">
