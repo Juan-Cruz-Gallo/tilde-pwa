@@ -9,7 +9,7 @@ export function IconButton({ children, label, className = '', style, onClick, ..
       title={label}
       onClick={onClick}
       style={style}
-      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-90 active:bg-fill ${className}`}
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full press active:bg-fill ${className}`}
       {...rest}
     >
       {children}
@@ -25,7 +25,7 @@ export function Fab({ onClick, label = 'Nueva tarea', background = 'var(--accent
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="fab-pos fixed z-40 flex h-[60px] w-[60px] items-center justify-center rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.22)] transition active:scale-90"
+      className="fab-pos fixed z-40 flex h-[60px] w-[60px] items-center justify-center rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.22)] press"
       style={{ background, color }}
     >
       <Plus size={30} strokeWidth={2.6} />

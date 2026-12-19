@@ -98,7 +98,7 @@ export function TaskCardBody({ item, tinted = true, showDate = false, checked, o
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className={`break-words text-[16px] leading-snug font-semibold ${done ? 'line-through opacity-60' : ''}`}>{task.title}</p>
+        <p className={`break-words text-[16px] leading-snug font-semibold transition-opacity duration-200 ${done ? 'line-through opacity-60' : ''}`}>{task.title}</p>
         {notePreview && (
           <p className="mt-0.5 truncate text-[13.5px] leading-snug opacity-65" title={notePreview}>
             {notePreview}

@@ -123,11 +123,11 @@ body.is-dragging * {
 
 /* ---------- Animations ---------- */
 @keyframes slide-in-right {
-  from { transform: translate3d(28%, 0, 0); opacity: 0; }
+  from { transform: translate3d(12%, 0, 0); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
 @keyframes slide-in-left {
-  from { transform: translate3d(-22%, 0, 0); opacity: 0; }
+  from { transform: translate3d(-10%, 0, 0); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
 @keyframes fade-in {
@@ -138,17 +138,19 @@ body.is-dragging * {
   from { opacity: 1; }
   to { opacity: 0; }
 }
+/* Sheets: fade + short slide (a dragged sheet leaves from where the finger let it go). */
 @keyframes sheet-up {
-  from { transform: translate3d(0, 100%, 0); }
-  to { transform: none; }
+  from { transform: translate3d(0, 32px, 0); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }
 @keyframes sheet-down {
-  from { transform: translate3d(0, var(--sheet-drag, 0px), 0); }
-  to { transform: translate3d(0, 100%, 0); }
+  from { transform: translate3d(0, var(--sheet-drag, 0px), 0); opacity: 1; }
+  to { transform: translate3d(0, calc(var(--sheet-drag, 0px) + 32px), 0); opacity: 0; }
 }
+/* Completing: the check settles in with a small, quick pop. */
 @keyframes pop {
-  0% { transform: scale(0.6); }
-  60% { transform: scale(1.15); }
+  0% { transform: scale(0.75); opacity: 0.6; }
+  60% { transform: scale(1.06); opacity: 1; }
   100% { transform: scale(1); }
 }
 @keyframes toast-in {
@@ -160,13 +162,13 @@ body.is-dragging * {
   to { transform: scale(1); opacity: 1; }
 }
 
-.screen-forward { animation: slide-in-right 280ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-.screen-back { animation: slide-in-left 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.screen-forward { animation: slide-in-right 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.screen-back { animation: slide-in-left 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .anim-fade-in { animation: fade-in 200ms ease both; }
 .anim-fade-out { animation: fade-out 200ms ease both; }
-.anim-sheet-up { animation: sheet-up 320ms cubic-bezier(0.2, 0.9, 0.25, 1) both; }
-.anim-sheet-down { animation: sheet-down 220ms ease-in both; }
-.anim-pop { animation: pop 260ms ease-out; }
+.anim-sheet-up { animation: sheet-up 240ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.anim-sheet-down { animation: sheet-down 200ms ease-in both; }
+.anim-pop { animation: pop 220ms ease-out; }
 .anim-toast { animation: toast-in 240ms cubic-bezier(0.2, 0.9, 0.25, 1) both; }
 .anim-menu { animation: menu-in 220ms cubic-bezier(0.2, 1.1, 0.4, 1) both; }
 
@@ -183,6 +185,17 @@ body.is-dragging * {
 }
 
 /* ---------- Micro-interactions ---------- */
+
+/* Press feedback: buttons and header icons shrink slightly while pressed, grid cards a bit less.
+   Uses the `scale` property so it composes with Tailwind's translate utilities. */
+.press,
+.press-card {
+  transition:
+    scale 120ms ease-out,
+    opacity 180ms ease;
+}
+.press:active { scale: 0.96; }
+.press-card:active { scale: 0.97; }
 
 /* 1. Toggle squash: the knob stretches while pressed and slides with a slight overshoot. */
 .toggle-knob {

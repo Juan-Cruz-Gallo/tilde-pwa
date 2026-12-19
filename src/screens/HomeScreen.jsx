@@ -15,7 +15,7 @@ function QuickCard({ icon: Icon, label, count, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-[108px] flex-col justify-between rounded-2xl bg-surface p-4 text-left shadow-card transition active:scale-[0.97]"
+      className="flex h-[108px] flex-col justify-between rounded-2xl bg-surface p-4 text-left shadow-card press-card"
     >
       <div className="flex w-full items-start justify-between">
         <span className="flex h-10 w-10 items-center justify-center rounded-full" style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}>
@@ -161,7 +161,7 @@ export default function HomeScreen() {
             tabIndex={searching ? -1 : 0}
             aria-hidden={searching}
             onClick={() => navigate('/opciones')}
-            className="absolute top-1/2 right-[52px] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full transition-[opacity,transform] duration-200 active:scale-90 active:bg-fill"
+            className="absolute top-1/2 right-[52px] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full press active:bg-fill"
             style={{ opacity: searching ? 0 : 1, pointerEvents: searching ? 'none' : 'auto' }}
           >
             <Settings size={24} strokeWidth={2.2} />
@@ -175,7 +175,7 @@ export default function HomeScreen() {
               type="button"
               aria-label={searching ? 'Buscar' : 'Abrir búsqueda'}
               onClick={searching ? () => inputRef.current?.focus() : toggleSearch}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:scale-90"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full press"
             >
               <Search size={searching ? 19 : 25} strokeWidth={2.4} className={`transition-all duration-300 ${searching ? 'text-muted' : ''}`} />
             </button>
@@ -259,7 +259,7 @@ export default function HomeScreen() {
                   type="button"
                   aria-label="Nueva categoría"
                   onClick={() => openCategory({})}
-                  className="flex h-11 w-11 items-center justify-center rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.15)] transition active:scale-90"
+                  className="flex h-11 w-11 items-center justify-center rounded-full shadow-[0_4px_12px_rgba(0,0,0,0.15)] press"
                   style={{ background: 'var(--accent)', color: 'var(--accent-contrast)' }}
                 >
                   <Plus size={24} strokeWidth={2.8} />
